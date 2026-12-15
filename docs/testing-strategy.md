@@ -1,0 +1,16 @@
+# Testing strategy
+
+Use xUnit and TDD in the existing test project. The current empty fact verifies test discovery only. Start with synthetic deterministic fixtures, a controllable clock and HTTP handler, and inject faults at Storage boundaries. Avoid live OEM calls in pull-request tests.
+
+| Level | What to verify |
+| --- | --- |
+| Unit | Canonical validation, partner mapping, filtering order, counts, timestamps, zero and negative values, blank fields, duplicate canonical keys and unsupported versions |
+| HTTP and resilience | Response mapping, missing and invalid headers, disabled partners, arbitrary URL rejection, OEM 429 with both Retry-After formats, HTTP 500, connection failure, timeout, cancellation and attempt limits |
+| Storage integration | Byte-for-byte archive including malformed JSON, concurrent claims, terminal replay, lease expiration, and injected failures before archive, between archive and result, and between result and completion |
+| Functions host | Real HTTP route discovery, 200 health, sync summary and error envelope, response correlation, idempotency under parallel calls, and no secret or payload exposure |
+| Workflow | One healthy partner plus one failed partner, a partial HTTP 200, Catch after failure and timeout, skipped and all-failed outcomes, and targeted recovery with the original key |
+| Development Azure smoke | Both external mocks reachable, authorised managed-identity access, unauthorised callers denied, Storage write with runtime identity, Logic Apps recurrence, and correlated Application Insights and workflow telemetry |
+
+Use a local Azure Storage emulator where it supports the specific conditional-write and lease semantics being tested. Confirm cloud RBAC and identity behavior in an approved development environment. Exercise response loss after completion as well as process interruption before completion. Assert at most one terminal result per key and that valid sibling work survives partial failures.
+
+In CI, run `dotnet build AEIH.sln` and `dotnet test AEIH.sln`. Publish test results and coverage. Keep cloud smoke tests separate from deterministic PR checks. Use [backlog acceptance criteria](backlog.md) to trace behaviour to tickets.

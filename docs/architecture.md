@@ -1,0 +1,43 @@
+# Architecture
+
+## Repository baseline
+
+The solution contains four `net10.0` projects. Core has no direct NuGet dependencies or project references. Infrastructure references Core. Functions references Core and Infrastructure. Tests references all three. Preserve `AEIH_Functions.csproj`.
+
+| Project | Direct packages observed |
+| --- | --- |
+| Infrastructure | `Azure.Identity` 1.21.0, `Azure.Storage.Blobs` 12.30.2, `Microsoft.Extensions.Http` 11.0.1, `Microsoft.Extensions.Http.Resilience` 11.1.0 |
+| Functions | `Microsoft.Azure.Functions.Worker` 2.52.0, `Microsoft.Azure.Functions.Worker.Sdk` 2.0.7, `Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore` 2.1.1, `Microsoft.Azure.Functions.Worker.OpenTelemetry` 1.2.0, `OpenTelemetry.Extensions.Hosting` 1.15.3, `Azure.Monitor.OpenTelemetry.Exporter` 1.7.0 |
+| Tests | `Microsoft.NET.Test.Sdk` 17.14.1, `xunit` 2.9.3, `xunit.runner.visualstudio` 3.1.4, `Moq` 4.21.0, `coverlet.collector` 6.0.4 |
+
+Functions configures ASP.NET Core integration and conditionally registers the Azure Monitor OpenTelemetry exporter. Core and Infrastructure are scaffolds. The test project contains an empty passing fact.
+
+## Target design
+
+```mermaid
+flowchart LR
+  Ops[Authorised operator] -->|HTTPS| Fn[Azure Functions v4]
+  La[Logic Apps Consumption] -->|Entra token and partner sync request| Fn
+  Fn --> Sync[Sync service]
+  Sync --> Adapters[Partner C# adapters]
+  Adapters --> A[External OEM A mock]
+  Adapters --> B[External OEM B mock]
+  Sync --> Raw[(Raw Blob container)]
+  Sync --> Results[(Run and result Blob containers)]
+  Fn --> Ai[Application Insights]
+  La --> Mon[Azure Monitor diagnostics]
+```
+
+Core holds the canonical model, row validation, orchestration rules and interfaces. Infrastructure owns typed source DTOs, partner mapping, configured `HttpClientFactory` clients, and storage implementations. Functions handles HTTP validation, identity context, status mapping and dependency injection. Logic Apps owns schedules, partner fan-out, run aggregation and notification routing. Complex rules stay in C#.
+
+Use one full snapshot per OEM request in v1. Start with a proposed 5 MiB body and 10,000 item cap. Verify both endpoints fit the agreed limits. Reject incomplete or oversized feeds and record the reason with any available evidence. Never treat a truncated archive as complete. The output is a per-run canonical inventory artifact and a manifest. Any future consumer should read results only once the manifest reaches a successful terminal state.
+
+## Storage and recovery
+
+Separate private raw, canonical result and run-state containers. Derive a run lookup from the normalized partner and a hash of the idempotency key. Store the request fingerprint, original sync and correlation IDs, phase, attempt ownership, archive reference, counts and terminal outcome. Create the run record with `If-None-Match: *`. Use a renewable lease on the run blob to serialize claims, and require both the current lease ID and ETag for manifest updates.
+
+Record each attempt ID before writing data. Use deterministic, attempt-scoped object names and conditionally create immutable archive and result objects. On takeover, verify any complete artifacts from prior attempts against their run identity, checksum and applicable rules revision before adopting them. A stale attempt can leave an unreferenced object but cannot commit the manifest. Only publish result references through the terminal manifest, after all required writes succeed. Reconcile unreferenced objects under the retention policy. This sequence allows recovery between writes without a cross-blob transaction.
+
+An interrupted or storage-blocked run may resume with the same key when the lease is free. Reuse an existing archive before fetching again. If a response never made it to durable storage, that exact response may be unavailable after process loss. Record the incident through telemetry where possible, fail closed, and fetch again only as part of controlled recovery. A stored terminal upstream or data failure is replayed as recorded. Retain run state for at least the published deduplication window.
+
+See the [API contracts](api-contracts.md), [sync workflow](workflows/inventory-sync.md) and [architecture decision](decisions/001-integration-architecture.md). [Azure Blob concurrency](https://learn.microsoft.com/en-us/azure/storage/blobs/concurrency-manage)

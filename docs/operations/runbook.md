@@ -1,0 +1,27 @@
+# Operations runbook
+
+Use this procedure once the platform is deployed. Integration operations owns triage. Escalate upstream and schema issues to the OEM owner, deployment or identity issues to the Azure platform owner, and repeated processing failures to the AEIH application owner.
+
+## Triage
+
+1. Capture the environment, partner, UTC interval, workflow run ID, sync ID, correlation ID, deployment version and error code. Retrieve the original idempotency key from restricted run evidence when needed. Keep keys and raw payloads out of the incident ticket.
+2. Check Logic Apps run history and per-partner outcomes. Use Application Insights request, dependency and exception telemetry with the correlation ID. Check the run manifest and referenced blobs with approved read access.
+3. Determine whether the run is terminal, still active or recoverable. Check last successful sync before declaring stale inventory. For partial outcomes, identify successful partners and the rejected-row count before taking action.
+4. If recurrence is amplifying failures, pause only the affected partner where possible. Apply the relevant recovery procedure, verify the next successful run and record evidence before resuming the schedule.
+
+| Signal | Action |
+| --- | --- |
+| Duplicate, active run or lost response | Confirm ownership and lease state. If the caller lacks a confirmed response, retry the same key after the active attempt settles. |
+| OEM 429 | Inspect Retry-After and observed attempt volume. Pause or reduce cadence if needed and agree on limits with the OEM. |
+| OEM 500 or timeout | Check dependency latency and OEM availability. Wait for recovery before requesting a fresh snapshot after a terminal error. |
+| Malformed JSON or schema drift | Inspect the restricted raw archive and checksum. Verify schema and required fields with the OEM, update fixtures, and release a compatible adapter before an approved replay. |
+| Missing fields or negative inventory | Review safe rejection codes and source row positions. Preserve valid outputs and request a corrected feed or approve a mapping change. |
+| Storage, RBAC or network fault | Check Azure status, resource access and runtime identity permissions. Reconcile the manifest, raw archive and canonical object. Resume the original key after recovery. Escalate if the original bytes were never stored. |
+| Partial workflow or failed aggregation | Identify failed partners from manifest and workflow history. Recover individual partner runs and reconstruct the summary. Preserve successful artifacts. |
+| Authentication failure | Verify token issuer and audience, principal assignments and managed identity state. Do not work around authorisation with a shared key. |
+
+## Replay and verification
+
+Use the original key for uncertain or nonterminal attempts. A terminal key returns its recorded outcome. Use an approved new key for a fresh snapshot after a confirmed terminal failure. Reprocessing archived bytes after an adapter fix requires a separately approved operator procedure that links a new run to the original archive. The public sync route accepts no archive URL or replay selector. Preserve prior manifests and audit records in all cases.
+
+Verify final status and counts, matching archive and canonical artifacts where applicable, a clean next schedule, and no unexpected repeat writes. Initial alert proposals are two missed scheduled successes per enabled partner, any schema incompatibility or storage write failure, and any partially successful workflow. Calibrate with the development runs and document the approved thresholds, retention, contacts and escalation targets before enabling schedules.
