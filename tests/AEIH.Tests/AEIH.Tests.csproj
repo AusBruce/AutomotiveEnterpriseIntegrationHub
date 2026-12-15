@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\..\mocks\oem-a\inventory.json" Link="Fixtures\oem-a\inventory.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\mocks\oem-b\inventory.json" Link="Fixtures\oem-b\inventory.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\AEIH.Core\AEIH.Core.csproj" />
     <ProjectReference Include="..\..\src\AEIH.Infrastructure\AEIH.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\AEIH.Functions\AEIH_Functions.csproj" />

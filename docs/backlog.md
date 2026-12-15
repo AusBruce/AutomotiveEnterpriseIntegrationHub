@@ -26,13 +26,21 @@ Depends on AEIH-001. This ticket covers contract verification, fixtures and docu
 
 ## AEIH-003 — Implement canonical inventory validation and OEM adapters
 
-Depends on AEIH-002. This is the proposed next implementation ticket. Start with the Core contract and failing validation tests, then map the two captured feeds.
+Depends on AEIH-002. The Core contract and the two mock feed adapters are delivered incrementally.
+
+| Subtask | Acceptance criteria |
+| --- | --- |
+| AEIH-003A | Canonical records, typed composite keys, required field and price validation, UTC normalization and snapshot duplicate rejection are covered by Core tests. |
+| AEIH-003B | OEM-A validates its identity and array and maps the captured flat rows to validated inventory. |
+| AEIH-003C | OEM-B validates its identity and array and maps nested availability and optional pricing. |
+| AEIH-003D | The adapter interface separates fetching original bytes from transformation. Both adapters register through DI and resolve by normalized partner code. Stub tests cover one-attempt HTTP failures, response size, timeouts and cancellation. |
+| AEIH-003E | Add bounded retries for eligible OEM reads. Honour Retry-After within the remaining budget and test that retry delays remain cancellable. |
 
 Acceptance criteria
 
 - Core defines the canonical record and composite identity in the [mapping contract](api-contracts.md#oem-field-mapping) without depending on Azure SDKs or Infrastructure. Tests cover required fields, quantity bounds, optional decimal prices and currency pairs, null source timestamps, valid UTC conversion when a future source supplies a timestamp, and duplicate canonical keys.
 - Both configurable typed adapters validate the source identity and produce all four expected canonical rows from the captured fixtures. Partner allowlist tests distinguish filtered records from validation rejections. A rejected row does not invalidate a valid sibling.
-- Requests use configured endpoints and HttpClientFactory, propagate cancellation, honour 429 Retry-After within budget, and retry eligible HTTP 500, connection failures and timeouts within configured limits.
+- Requests use configured endpoints and HttpClientFactory, propagate cancellation, and preserve status and Retry-After data. AEIH-003E owns bounded retry behaviour for eligible HTTP 429, HTTP 500, connection failures and timeouts.
 - Tests distinguish malformed or incompatible envelopes, missing row fields, negative quantities and additive schema changes. Use a stub HTTP handler in deterministic tests. Both approved external URLs are checked separately during development smoke testing.
 
 ## AEIH-004 — Add raw archives, durable runs and idempotency

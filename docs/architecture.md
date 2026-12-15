@@ -10,7 +10,7 @@ The solution contains four `net10.0` projects. Core has no direct NuGet dependen
 | Functions | `Microsoft.Azure.Functions.Worker` 2.52.0, `Microsoft.Azure.Functions.Worker.Sdk` 2.0.7, `Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore` 2.1.1, `Microsoft.Azure.Functions.Worker.OpenTelemetry` 1.2.0, `OpenTelemetry.Extensions.Hosting` 1.15.3, `Azure.Monitor.OpenTelemetry.Exporter` 1.7.0 |
 | Tests | `Microsoft.NET.Test.Sdk` 17.14.1, `xunit` 2.9.3, `xunit.runner.visualstudio` 3.1.4, `Moq` 4.21.0, `coverlet.collector` 6.0.4 |
 
-Functions configures ASP.NET Core integration and conditionally registers the Azure Monitor OpenTelemetry exporter. Core and Infrastructure are scaffolds. The test project contains an empty passing fact.
+Functions configures ASP.NET Core integration and conditionally registers the Azure Monitor OpenTelemetry exporter. Core contains canonical inventory validation and the OEM adapter interfaces. Infrastructure contains the OEM-A and OEM-B adapters and their registration extension. The test project covers canonical validation and adapter behaviour with captured fixtures and stub HTTP handlers.
 
 ## Target design
 
@@ -41,6 +41,10 @@ flowchart LR
 | GitHub Actions | Builds and tests code, validates infrastructure and coordinates approved releases using federated authentication. |
 
 Both verified mocks return one object containing an array. OEM-A uses a flat row shape, and OEM-B nests availability and pricing. Each adapter uses the [field mapping contract](api-contracts.md#oem-field-mapping). Treat each mock response as one snapshot in v1. Start with a proposed 5 MiB body and 10,000 item cap. Confirm production feed limits and paging before relying on full-snapshot semantics. Reject incomplete or oversized feeds and record the reason with any available evidence. Never treat a truncated archive as complete. The output is a per-run canonical inventory artifact and a manifest. A future consumer should read results only once the manifest reaches a successful terminal state.
+
+The adapter exposes `FetchAsync` and `Transform` separately. Fetch returns the complete response body, content type and acquisition time for archival. Transform retains that time, returns one result per source row in source order and distinguishes wire errors, Core validation errors and configured filtering. The resolver selects a registered adapter by normalized partner code. The named HTTP clients disable redirects, and one configurable deadline covers both the headers and the response body. Throttling retains upstream status and Retry-After metadata for AEIH-003E. The adapters make no automatic retries.
+
+The future host composition root can call `AddOemInventoryAdapters(configuration.GetSection("Oem"))` and provide the `oem-a` and `oem-b` subkeys. Each requires `Endpoint` from the approved environment configuration. Optional settings are `ExpectedIdentity` (defaults to the OEM envelope identity), `RequestTimeout` (defaults to eight seconds), and `AllowedLocations` (an empty list keeps all valid locations). The registration is available to hosts and tests. Functions does not call it yet.
 
 ## Storage and recovery
 
