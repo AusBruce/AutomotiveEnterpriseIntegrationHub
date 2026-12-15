@@ -14,9 +14,9 @@ Use an Azure Logic Apps Consumption Recurrence trigger. Start with an hourly UTC
 ## Function processing
 
 1. Authorise the partner, validate the request, and claim or read the durable run. A concurrent duplicate receives `409 sync_in_progress`. A terminal duplicate receives the same recorded outcome.
-2. Fetch the configured OEM snapshot, unless a complete archive already exists for this run. Use a typed client with cancellation and capture the source schema identifier where supplied.
-3. Conditionally archive the original completed response body before deserialisation. Save the checksum, retrieval timestamp, content type and source schema metadata separately. Leave malformed JSON bytes intact.
-4. Validate the envelope and map, validate and filter the rows in C#. Persist the canonical artifact for usable results. Record rejected rows using safe error codes and source row positions.
+2. Fetch the configured OEM snapshot unless a complete archive already exists for this run. Use a typed client with cancellation. Neither verified mock currently supplies a source schema identifier.
+3. Conditionally archive the original completed response body before deserialisation. Save the checksum, retrieval timestamp and content type separately. Keep the pinned adapter revision in the run record and leave malformed JSON bytes intact.
+4. Verify the envelope identity and collection, map rows to the [canonical contract](../api-contracts.md#oem-field-mapping), validate required values and detect duplicate canonical keys before applying filters. Persist the canonical artifact for usable results. Record rejected rows using safe error codes and source row positions. Use the recorded retrieval time as `observedAtUtc` and preserve null source update timestamps.
 5. Commit the terminal manifest and return the recorded outcome. For storage faults, fail closed and leave recovery evidence wherever Storage or telemetry is available.
 
 ## Failure behaviour
@@ -27,7 +27,7 @@ Use an Azure Logic Apps Consumption Recurrence trigger. Start with an hourly UTC
 | OEM 429 | Honour `Retry-After` within budget. If the delay exceeds the remaining budget or attempts are exhausted, return `502 upstream_throttled`. |
 | OEM 500 or connection failure | Retry transient GET failures within budget, then return `502 upstream_error`. |
 | OEM timeout | Retry within budget. Return `504 upstream_timeout` after exhaustion. Treat caller cancellation separately and allow same-key recovery. |
-| Malformed JSON or incompatible envelope | Archive first. Return `502 invalid_upstream_payload` and alert on schema incompatibility. |
+| Malformed JSON or incompatible envelope | Archive first. Return `502 invalid_upstream_payload` and alert on schema incompatibility. For valid JSON with additive fields, proceed if all known contract rules still hold. |
 | Missing row fields, negative stock or duplicate canonical IDs | Reject affected rows and persist eligible rows. If every source row is invalid, return `502 invalid_upstream_payload`. |
 | Archive, result or state write failure | Return `503` when storage prevents a confirmed outcome. Resume the same key after recovery and reconcile deterministic artifacts. |
 | One partner or aggregation fails | Keep successful manifests. Use workflow history and partner outcomes to rerun only the affected work. |

@@ -2,7 +2,18 @@
 
 AEIH is a .NET 10 and Azure integration platform for connecting automotive OEMs through a common inventory API. Each OEM keeps its source contract. AEIH archives the source response, maps eligible inventory to a canonical format, and uses Azure Logic Apps to schedule and monitor partner runs.
 
-AEIH-001 defines the foundation and delivery sequence. The repository currently contains the solution, four projects, Functions host configuration, and a placeholder xUnit test. The routes, adapters, workflows, and Azure resources described here are planned.
+AEIH-001 defines the platform design. AEIH-002 verifies the two external mock contracts and specifies how to map them. The repository contains four projects, Functions host configuration, and a placeholder xUnit test. The routes, adapters, workflows, and Azure resources are planned.
+
+## Verified mock feeds
+
+Both Mocki feeds returned two synthetic inventory records on 2026-12-15. The fixtures are the unmodified response bodies.
+
+| Partner | Fixture | Record collection |
+| --- | --- | --- |
+| `oem-a` | [OEM-A inventory](mocks/oem-a/inventory.json) | `inventory[]` |
+| `oem-b` | [OEM-B inventory](mocks/oem-b/inventory.json) | `products[]` |
+
+See the [mapping contract](docs/api-contracts.md#oem-field-mapping) for the complete field paths and validation rules.
 
 ## Work locally
 

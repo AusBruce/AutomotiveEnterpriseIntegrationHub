@@ -1,6 +1,6 @@
 # ADR 001 — Integration architecture
 
-**Status** Proposed for AEIH-001 review.
+**Status** Proposed in AEIH-001 and refined in AEIH-002 using the verified mock contracts.
 
 ## Context
 
@@ -11,6 +11,8 @@ Two external OEMs expose different JSON contracts. The platform needs one operat
 Use Azure Functions v4 with .NET 10 isolated HTTP handlers, typed C# adapters and an Azure-independent canonical model. Use Logic Apps Consumption for schedules, fan-out, exception scopes and notification routing. Archive OEM responses in Blob Storage before parsing. Use conditional blob writes and a run lease for idempotency and recovery, and persist a terminal manifest for each completed request. Use managed identities for Azure runtime access and Application Insights and Azure Monitor for diagnostics. Deliver infrastructure with Bicep and GitHub Actions using federated authentication.
 
 Start with bounded synchronous full snapshots and durable artifacts. API Management and Service Bus are later decisions. See the [architecture](../architecture.md) and [API contracts](../api-contracts.md).
+
+Keep the canonical schema version independent of the OEM contracts. Both mock feeds lack a wire version and source update time. Record the adapter revision and the AEIH observation time as run metadata, keep the source timestamp nullable, and validate the envelope identity before mapping rows. Capture descriptive and price fields without deriving a new stock or pricing measure.
 
 ## Options considered
 

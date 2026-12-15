@@ -1,6 +1,6 @@
 # Jira delivery backlog
 
-AEIH-001 is the documentation ticket. AEIH-002 through AEIH-008 are proposed follow-on tickets. Dependencies are listed where they affect delivery order.
+AEIH-001 established the platform design. AEIH-002 captures the external contracts and defines the implementation baseline. AEIH-003 through AEIH-008 are proposed follow-on tickets.
 
 ## AEIH-001 — Establish the OEM Integration Platform Foundation
 
@@ -12,31 +12,32 @@ Acceptance criteria
 - Each planned ticket has measurable acceptance criteria. The existing solution build and tests are executed and their results reported.
 - Existing projects and source remain intact. Azure resources are not provisioned.
 
-## AEIH-002 — Define canonical inventory and validation
+## AEIH-002 — Requirements Engineering and API Contracts
 
-Depends on AEIH-001. Proposed next implementation ticket.
+Depends on AEIH-001. This ticket covers contract verification, fixtures and documentation.
+
+| Jira subtask | Acceptance criteria |
+| --- | --- |
+| Verify the two external OEM APIs | Both supplied HTTPS URLs are queried. Document the observed method, status, content type, envelope, row count and absent metadata. If an endpoint is unreachable, record the blocker and leave its fixture absent. |
+| Capture verified regression fixtures | Save each successful JSON response body unchanged in the requested partner directory. Verify both files parse and match the captured bytes. |
+| Define canonical mapping and public routes | Map every observed source field, identify required and nullable data, define normalization and duplicate handling, and document expected unfiltered rows. Specify auth, request headers, summaries, status codes and replay semantics for both routes. |
+| Define platform responsibilities and failure behaviour | Document adapters, Functions, Logic Apps, Blob Storage, Application Insights, managed identity, Bicep and GitHub Actions. Assign detection, outcome and recovery for each requested failure. |
+| Verify the repository baseline | Run the solution build and tests, record the results and scaffold coverage, preserve the existing project files and avoid cloud changes. |
+
+## AEIH-003 — Implement canonical inventory validation and OEM adapters
+
+Depends on AEIH-002. This is the proposed next implementation ticket. Start with the Core contract and failing validation tests, then map the two captured feeds.
 
 Acceptance criteria
 
-- Core defines a canonical v1 inventory record with the fields, composite identity and UTC semantics in the API contract.
-- xUnit tests cover a valid record, zero stock, negative and out-of-range stock, missing required values, invalid timestamps and duplicate canonical keys.
-- Validation produces deterministic row decisions and safe rejection codes. A rejected row can be reported without invalidating a valid sibling.
-- Core builds without any dependency on Azure SDKs or Infrastructure. The solution builds and tests pass.
-
-## AEIH-003 — Integrate both external OEM mock APIs
-
-Depends on AEIH-002.
-
-Acceptance criteria
-
-- Two separately configured external HTTPS mock APIs serve the approved, distinct synthetic schemas. Each has an owner and a versioned fixture set.
-- The corresponding typed C# adapters produce the documented canonical mapping. OEM A subtracts reservations and filters warehouses. OEM B maps facility codes, normalizes offset timestamps and filters inactive items.
+- Core defines the canonical record and composite identity in the [mapping contract](api-contracts.md#oem-field-mapping) without depending on Azure SDKs or Infrastructure. Tests cover required fields, quantity bounds, optional decimal prices and currency pairs, null source timestamps, valid UTC conversion when a future source supplies a timestamp, and duplicate canonical keys.
+- Both configurable typed adapters validate the source identity and produce all four expected canonical rows from the captured fixtures. Partner allowlist tests distinguish filtered records from validation rejections. A rejected row does not invalidate a valid sibling.
 - Requests use configured endpoints and HttpClientFactory, propagate cancellation, honour 429 Retry-After within budget, and retry eligible HTTP 500, connection failures and timeouts within configured limits.
-- Tests distinguish malformed or incompatible envelopes, missing row fields, negative quantities and additive schema changes. All upstream fixtures remain synthetic.
+- Tests distinguish malformed or incompatible envelopes, missing row fields, negative quantities and additive schema changes. Use a stub HTTP handler in deterministic tests. Both approved external URLs are checked separately during development smoke testing.
 
 ## AEIH-004 — Add raw archives, durable runs and idempotency
 
-Depends on AEIH-002. Integrates with AEIH-003 and AEIH-005.
+Depends on the canonical contract in AEIH-002. Integrates with AEIH-003 and AEIH-005.
 
 Acceptance criteria
 

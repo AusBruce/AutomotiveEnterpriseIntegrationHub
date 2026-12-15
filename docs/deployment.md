@@ -16,6 +16,8 @@ Use the Logic App HTTP action with an Entra audience matching the Function App r
 
 ## Delivery sequence
 
+Configure the [two verified Mocki endpoints](api-contracts.md#verified-oem-http-contracts) in development parameters with their expected envelope identities. Keep the partner list and endpoints deployment-controlled. Use the captured fixtures in PR checks and reserve live calls for approved smoke runs. Verify hosting limits, DNS and outbound HTTPS access from the Function App; successful fetches during contract analysis do not establish Azure reachability.
+
 1. In PR CI, restore, build and test the solution, lint Bicep and validate workflow definitions. Publish a versioned Functions package and test results.
 2. For a trusted branch and protected GitHub environment, authenticate with GitHub OIDC. Use environment-specific federated credentials, minimum permissions and explicit approval for deployment. Define role-assignment and Entra bootstrap responsibilities separately where more privilege is required.
 3. Run and review Bicep what-if, then apply the approved environment parameters. Deploy the Functions package and workflow configuration from the same revision. Keep schedules disabled while verifying access.

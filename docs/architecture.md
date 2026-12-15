@@ -28,9 +28,19 @@ flowchart LR
   La --> Mon[Azure Monitor diagnostics]
 ```
 
-Core holds the canonical model, row validation, orchestration rules and interfaces. Infrastructure owns typed source DTOs, partner mapping, configured `HttpClientFactory` clients, and storage implementations. Functions handles HTTP validation, identity context, status mapping and dependency injection. Logic Apps owns schedules, partner fan-out, run aggregation and notification routing. Complex rules stay in C#.
+| Component | Responsibility |
+| --- | --- |
+| AEIH.Core | Owns the Azure-independent canonical model, shared validation, sync rules and interfaces. |
+| C# integration adapters in AEIH.Infrastructure | Validate source envelopes, deserialize typed DTOs and apply mapping and filters. Use configured `HttpClientFactory` clients, bounded OEM retries and cancellation. Infrastructure also implements the storage interfaces. |
+| Azure Functions | Hosts both standard HTTP routes, applies input validation and partner authorisation, resolves services through DI and maps outcomes to HTTP responses. |
+| Azure Logic Apps Consumption | Runs schedules, fans out calls by partner, handles Try/Catch paths, aggregates independent outcomes and routes notifications. |
+| Azure Blob Storage | Holds original OEM bytes, canonical output and durable idempotency and run state in separate private containers. |
+| Application Insights | Receives Function request, dependency and error telemetry. Correlate it with Logic Apps diagnostics using partner, run and correlation identifiers. |
+| Managed Identity | Lets the Logic App obtain an Entra token for the Function App and the Function access Storage through scoped Azure RBAC. |
+| Bicep | Defines repeatable Azure resources, access roles and environment settings. |
+| GitHub Actions | Builds and tests code, validates infrastructure and coordinates approved releases using federated authentication. |
 
-Use one full snapshot per OEM request in v1. Start with a proposed 5 MiB body and 10,000 item cap. Verify both endpoints fit the agreed limits. Reject incomplete or oversized feeds and record the reason with any available evidence. Never treat a truncated archive as complete. The output is a per-run canonical inventory artifact and a manifest. Any future consumer should read results only once the manifest reaches a successful terminal state.
+Both verified mocks return one object containing an array. OEM-A uses a flat row shape, and OEM-B nests availability and pricing. Each adapter uses the [field mapping contract](api-contracts.md#oem-field-mapping). Treat each mock response as one snapshot in v1. Start with a proposed 5 MiB body and 10,000 item cap. Confirm production feed limits and paging before relying on full-snapshot semantics. Reject incomplete or oversized feeds and record the reason with any available evidence. Never treat a truncated archive as complete. The output is a per-run canonical inventory artifact and a manifest. A future consumer should read results only once the manifest reaches a successful terminal state.
 
 ## Storage and recovery
 
