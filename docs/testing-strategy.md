@@ -14,3 +14,20 @@ Use xUnit and TDD in the existing test project. The current empty fact verifies 
 Use a local Azure Storage emulator where it supports the specific conditional-write and lease semantics being tested. Confirm cloud RBAC and identity behavior in an approved development environment. Exercise response loss after completion as well as process interruption before completion. Assert at most one terminal result per key and that valid sibling work survives partial failures. For schema evolution, test tolerance of an extra field and rejection of removed or retyped required fields. Verify `observedAtUtc` stays stable after replay and is never substituted for a missing source timestamp.
 
 In CI, run `dotnet build AEIH.sln` and `dotnet test AEIH.sln`. Publish test results and coverage. Keep cloud smoke tests separate from deterministic PR checks. Use [backlog acceptance criteria](backlog.md) to trace behaviour to tickets.
+
+## Azurite verification
+
+With Azurite 3.38.0 or a compatible version installed, start the Blob emulator from the repository root.
+
+```sh
+mkdir -p .azurite
+azurite-blob --silent --location .azurite --blobHost 127.0.0.1 --blobPort 10000
+```
+
+Run the dedicated project from another terminal. It connects to loopback using `UseDevelopmentStorage=true` and creates the three private development containers when missing. It uses unique synthetic run keys and retains the blobs for inspection. The separate project keeps `dotnet test AEIH.sln` independent of the emulator. Emulator connectivity failures fail the dedicated test run.
+
+```sh
+dotnet test tests/AEIH.Azurite.Tests/AEIH.Azurite.Tests.csproj --logger 'console;verbosity=detailed'
+```
+
+The detailed output identifies persisted blob names, checksums, counts and recovered runs. Tests download the raw payload, canonical snapshot and manifest through the SDK, check container access, and exercise two independent providers and a stale lease. The stale-owner scenario breaks a real lease to simulate takeover without waiting for expiry. Unit tests inject ambiguous write acknowledgements and lost responses.

@@ -24,7 +24,7 @@ dotnet build AEIH.sln
 dotnet test AEIH.sln
 ```
 
-The current xUnit test is an empty scaffold. A passing build and test establish the baseline only. Keep local credentials and `local.settings.json` out of Git.
+The solution tests cover canonical validation, OEM adapters, HTTP resilience and integration orchestration. Run the [separate Azurite suite](docs/testing-strategy.md#azurite-verification) for actual storage and lease verification. Keep local credentials and `local.settings.json` out of Git.
 
 | Project | Responsibility |
 | --- | --- |

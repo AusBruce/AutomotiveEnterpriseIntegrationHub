@@ -73,4 +73,14 @@ Record each attempt ID before writing data. Use deterministic, attempt-scoped ob
 
 An interrupted or storage-blocked run may resume with the same key when the lease is free. Reuse an existing archive before fetching again. If a response never made it to durable storage, that exact response may be unavailable after process loss. Record the incident through telemetry where possible, fail closed, and fetch again only as part of controlled recovery. A stored terminal upstream or data failure is replayed as recorded. Retain run state for at least the published deduplication window.
 
+AEIH-004 implements the reusable `InventorySyncService`. It validates a typed v1 request, resolves the adapter, claims the run, archives and checkpoints the raw bytes, transforms the archived payload, writes the canonical snapshot when usable, and publishes the terminal outcome. The future HTTP host owns authentication and wire-level request and response handling.
+
+| Container | Naming and content |
+| --- | --- |
+| `integration-runs` | `{partner}/{SHA-256-of-key}.json` stores the request fingerprint, original IDs, pinned revisions, attempt IDs, artifact references and terminal outcome. |
+| `raw-payloads` | `{partner}/{sync-id}/{attempt-id}.json` stores the original bytes, even for malformed JSON. Metadata includes the SHA-256, original content type when present, observation time, run IDs and revisions. |
+| `canonical-snapshots` | Same attempt-scoped naming. Stores canonical v1 records, counts and safe row rejection diagnostics. Metadata links the artifact to the source SHA-256. |
+
+The run lease lasts 60 seconds and renews every 20 seconds. Manifest writes require the current lease ID and ETag. An ambiguous write returns `storage_unavailable` when its outcome cannot be confirmed. A repeat with the same key can adopt verified artifacts from recorded attempts or replay an already committed terminal outcome. Recovery checks the pinned adapter and rules revisions before continuing. Changes to mapping code require an adapter revision bump. A worker can refetch when interruption leaves no durable archive, so the lease bounds manifest ownership without guaranteeing exactly-once upstream calls. [Azure blob leases](https://learn.microsoft.com/en-gb/azure/storage/blobs/storage-blob-lease)
+
 See the [API contracts](api-contracts.md), [sync workflow](workflows/inventory-sync.md) and [architecture decision](decisions/001-integration-architecture.md). [Azure Blob concurrency](https://learn.microsoft.com/en-us/azure/storage/blobs/concurrency-manage)

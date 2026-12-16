@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Security.Cryptography;
 using AEIH.Core.Inventory;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
@@ -11,11 +12,26 @@ internal abstract class OemInventoryAdapter(
 {
     internal const int MaxBodyBytes = 5 * 1024 * 1024;
     private const int MaxRows = 10_000;
-    private readonly HashSet<string> _allowedLocations = options.AllowedLocations
-        .Select(location => location.Trim().ToUpperInvariant())
-        .ToHashSet(StringComparer.Ordinal);
+    private readonly HashSet<string> _allowedLocations = NormalizeLocations(options);
 
     public string PartnerCode { get; } = partnerCode;
+    public string ContractRevision => $"{PartnerCode}-v1";
+    public string RulesRevision { get; } = ComputeRulesRevision(options);
+
+    private static string ComputeRulesRevision(OemInventoryOptions options)
+    {
+        var rules = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            ExpectedIdentity = options.ExpectedIdentity.ToUpperInvariant(),
+            Endpoint = options.Endpoint?.AbsoluteUri,
+            AllowedLocations = NormalizeLocations(options).Order(StringComparer.Ordinal)
+        });
+        return Convert.ToHexStringLower(SHA256.HashData(rules));
+    }
+
+    private static HashSet<string> NormalizeLocations(OemInventoryOptions options) => options.AllowedLocations
+        .Select(location => location.Trim().ToUpperInvariant())
+        .ToHashSet(StringComparer.Ordinal);
 
     public async Task<OemInventoryPayload> FetchAsync(CancellationToken cancellationToken)
     {

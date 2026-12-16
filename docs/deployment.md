@@ -16,6 +16,8 @@ Use the Logic App HTTP action with an Entra audience matching the Function App r
 
 ## Delivery sequence
 
+Register the integration storage layer with `AddInventoryBlobStorage(configuration.GetSection("Storage"))` alongside the OEM adapters when wiring the host. For Azurite, use `Storage:ConnectionString=UseDevelopmentStorage=true` and the [local test commands](testing-strategy.md#azurite-verification). In Azure, supply an HTTPS `Storage:ServiceUri` and optionally `Storage:ManagedIdentityClientId` for a user-assigned identity. The client uses `DefaultAzureCredential` with Managed Identity available and developer and environment credentials excluded. Deployment owns provisioning the private containers `raw-payloads`, `canonical-snapshots`, and `integration-runs`. Disable account-level public blob access and scope the application's data permissions to these containers. Preserve manifests and any required recovery artifacts for at least seven days from the original acceptance. [Azure Identity credential chains](https://learn.microsoft.com/en-us/dotnet/azure/sdk/authentication/credential-chains)
+
 Configure the [two verified Mocki endpoints](api-contracts.md#verified-oem-http-contracts) in development parameters with their expected envelope identities. Keep the partner list and endpoints deployment-controlled. Use the captured fixtures in PR checks and reserve live calls for approved smoke runs. Verify hosting limits, DNS and outbound HTTPS access from the Function App; successful fetches during contract analysis do not establish Azure reachability.
 
 1. In PR CI, restore, build and test the solution, lint Bicep and validate workflow definitions. Publish a versioned Functions package and test results.

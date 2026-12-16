@@ -43,9 +43,11 @@ Acceptance criteria
 - Requests use configured endpoints and HttpClientFactory, propagate cancellation, and preserve status and Retry-After data. AEIH-003E adds [the bounded retry and circuit policies](architecture.md#oem-http-resilience) and verifies them with stub handlers.
 - Tests distinguish malformed or incompatible envelopes, missing row fields, negative quantities and additive schema changes. Use a stub HTTP handler in deterministic tests. Both approved external URLs are checked separately during development smoke testing.
 
-## AEIH-004 — Add raw archives, durable runs and idempotency
+## AEIH-004 — Implement Azure Blob Storage, durable integration runs, idempotency and orchestration
 
 Depends on the canonical contract in AEIH-002. Integrates with AEIH-003 and AEIH-005.
+
+Implemented and verified against Azurite. Azure deployment, container provisioning, managed identity verification and lifecycle policy configuration remain part of AEIH-007. AEIH-005 is the next implementation ticket.
 
 Acceptance criteria
 
