@@ -42,9 +42,28 @@ flowchart LR
 
 Both verified mocks return one object containing an array. OEM-A uses a flat row shape, and OEM-B nests availability and pricing. Each adapter uses the [field mapping contract](api-contracts.md#oem-field-mapping). Treat each mock response as one snapshot in v1. Start with a proposed 5 MiB body and 10,000 item cap. Confirm production feed limits and paging before relying on full-snapshot semantics. Reject incomplete or oversized feeds and record the reason with any available evidence. Never treat a truncated archive as complete. The output is a per-run canonical inventory artifact and a manifest. A future consumer should read results only once the manifest reaches a successful terminal state.
 
-The adapter exposes `FetchAsync` and `Transform` separately. Fetch returns the complete response body, content type and acquisition time for archival. Transform retains that time, returns one result per source row in source order and distinguishes wire errors, Core validation errors and configured filtering. The resolver selects a registered adapter by normalized partner code. The named HTTP clients disable redirects, and one configurable deadline covers both the headers and the response body. Throttling retains upstream status and Retry-After metadata for AEIH-003E. The adapters make no automatic retries.
+The adapter exposes `FetchAsync` and `Transform` separately. Fetch returns the complete response body, content type and acquisition time for archival. Transform retains that time, returns one result per source row in source order and distinguishes wire errors, Core validation errors and configured filtering. The resolver selects a registered adapter by normalized partner code. JSON parsing and schema validation occur outside the HTTP retry pipeline.
 
-The future host composition root can call `AddOemInventoryAdapters(configuration.GetSection("Oem"))` and provide the `oem-a` and `oem-b` subkeys. Each requires `Endpoint` from the approved environment configuration. Optional settings are `ExpectedIdentity` (defaults to the OEM envelope identity), `RequestTimeout` (defaults to eight seconds), and `AllowedLocations` (an empty list keeps all valid locations). The registration is available to hosts and tests. Functions does not call it yet.
+The future host composition root can call `AddOemInventoryAdapters(configuration.GetSection("Oem"))` and provide the `oem-a` and `oem-b` subkeys. Each requires `Endpoint` from the approved environment configuration. `ExpectedIdentity` defaults to the OEM envelope identity. An empty `AllowedLocations` list keeps all valid locations. Functions does not call the registration yet.
+
+### OEM HTTP resilience
+
+Each named client has its own resilience pipeline. The order is total timeout, circuit breaker, retry, and attempt timeout. Both timeouts include reading the complete response body. The total also includes retry waits. The client disables redirects and uses this pipeline for its deadlines. Any resilience handlers previously configured on the client are removed to keep a single retry layer. [Microsoft .NET HTTP resilience](https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience)
+
+| Named setting | Default | Effect |
+| --- | --- | --- |
+| `RequestTimeout` | 8 seconds | Maximum duration of one attempt, including the body |
+| `TotalRequestTimeout` | 30 seconds | Overall deadline. Configurable up to 30 seconds. |
+| `MaxRetryAttempts` | 2 | Extra attempts for eligible GET requests. Set 0 to disable retries. |
+| `RetryBaseDelay` | 250 milliseconds | Base delay for exponential backoff with jitter |
+| `CircuitFailureRatio` | 0.5 | Failure ratio that opens the circuit after minimum throughput |
+| `CircuitMinimumThroughput` | 5 requests | Minimum completed request volume used to evaluate the ratio |
+| `CircuitSamplingDuration` | 60 seconds | Window used to evaluate the breaker |
+| `CircuitBreakDuration` | 30 seconds | Open period before allowing a recovery probe |
+
+Eligible failures include 429, 500, 502, 503 and 504 responses, transient connection faults and attempt timeouts. Use the OEM's delay for a valid 429 Retry-After header. If it cannot fit within the remaining budget, return the throttling classification and original header values immediately. The breaker observes the outcome of a fetch after its retries and rejects requests while open with the existing upstream-error classification. Breaker state is local to the process and isolated by OEM. These settings take effect when the client pipeline is initialized. Restart the host to apply configuration changes consistently.
+
+Structured attempt logs carry the configured partner, correlation ID when available, HTTP status when received, zero-based retry attempt, elapsed milliseconds and classification. The request summary records the attempt count and total elapsed time including retry waits. The caller can set the UUID on the current activity using `aeih.correlation_id`. The logger can also use a W3C trace ID. It records no request URLs, credentials or raw payloads.
 
 ## Storage and recovery
 

@@ -1,13 +1,15 @@
 using System.Net;
 using System.Text.Json;
 using AEIH.Core.Inventory;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
 
 namespace AEIH.Infrastructure.Oem;
 
 internal abstract class OemInventoryAdapter(
     string partnerCode, IHttpClientFactory clientFactory, OemInventoryOptions options, TimeProvider clock) : IOemInventoryAdapter
 {
-    private const int MaxBodyBytes = 5 * 1024 * 1024;
+    internal const int MaxBodyBytes = 5 * 1024 * 1024;
     private const int MaxRows = 10_000;
     private readonly HashSet<string> _allowedLocations = options.AllowedLocations
         .Select(location => location.Trim().ToUpperInvariant())
@@ -18,15 +20,13 @@ internal abstract class OemInventoryAdapter(
     public async Task<OemInventoryPayload> FetchAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        using var deadline = new CancellationTokenSource(options.RequestTimeout, clock);
-        using var requestLifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, deadline.Token);
         using var client = clientFactory.CreateClient(PartnerCode);
 
         try
         {
             using var response = await client.GetAsync(options.Endpoint!, HttpCompletionOption.ResponseHeadersRead,
-                requestLifetime.Token).ConfigureAwait(false);
-            requestLifetime.Token.ThrowIfCancellationRequested();
+                cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
             if (response.StatusCode != HttpStatusCode.OK)
             {
                 var retryAfter = response.Headers.RetryAfter;
@@ -36,28 +36,29 @@ internal abstract class OemInventoryAdapter(
                     retryAfter?.Delta, retryAfter?.Date);
             }
 
-            var body = await ReadBodyAsync(response.Content, requestLifetime.Token).ConfigureAwait(false);
-            requestLifetime.Token.ThrowIfCancellationRequested();
-            return new OemInventoryPayload(body, clock.GetUtcNow().ToUniversalTime(), response.Content.Headers.ContentType?.ToString());
+            var content = (OemSnapshotContent)response.Content;
+            return new OemInventoryPayload(content.Body, clock.GetUtcNow().ToUniversalTime(), content.Headers.ContentType?.ToString());
         }
-        catch (OperationCanceledException exception)
+        catch (OperationCanceledException)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (deadline.IsCancellationRequested || exception.InnerException is TimeoutException)
-            {
-                throw RequestTimedOut(exception);
-            }
-
             throw;
+        }
+        catch (TimeoutRejectedException exception)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new OemInventoryException(OemFailureKind.Timeout, "The OEM request exceeded its deadline.",
+                innerException: exception);
+        }
+        catch (BrokenCircuitException exception)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new OemInventoryException(OemFailureKind.UpstreamError, "The OEM circuit is open.",
+                innerException: exception);
         }
         catch (Exception exception) when (exception is HttpRequestException or IOException)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (deadline.IsCancellationRequested)
-            {
-                throw RequestTimedOut(exception);
-            }
-
             throw new OemInventoryException(OemFailureKind.ConnectionFailure, "The OEM response could not be read.",
                 innerException: exception);
         }
@@ -144,47 +145,9 @@ internal abstract class OemInventoryAdapter(
         return new OemInventorySnapshot(observedAt, Array.AsReadOnly(results));
     }
 
-    private static async Task<byte[]> ReadBodyAsync(HttpContent content, CancellationToken cancellationToken)
-    {
-        var length = content.Headers.ContentLength;
-        if (length > MaxBodyBytes)
-        {
-            throw PayloadTooLarge();
-        }
-
-        using var body = new MemoryStream((int)(length ?? 0));
-        await using var stream = await content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-        var buffer = new byte[8192];
-        while (true)
-        {
-            var read = await stream.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false);
-            if (read == 0)
-            {
-                break;
-            }
-
-            if (body.Length + read > MaxBodyBytes)
-            {
-                throw PayloadTooLarge();
-            }
-
-            body.Write(buffer, 0, read);
-        }
-
-        if (length.HasValue && length.Value != body.Length)
-        {
-            throw new IOException("The OEM response did not match its declared length.");
-        }
-
-        return body.ToArray();
-    }
-
     private static OemInventoryException InvalidEnvelope() =>
         new(OemFailureKind.InvalidPayload, "The OEM envelope has a missing or incompatible identity or collection.");
 
     private static OemInventoryException PayloadTooLarge() =>
         new(OemFailureKind.PayloadTooLarge, "The OEM snapshot exceeds the supported byte or row limit.");
-
-    private static OemInventoryException RequestTimedOut(Exception exception) =>
-        new(OemFailureKind.Timeout, "The OEM request exceeded its deadline.", innerException: exception);
 }

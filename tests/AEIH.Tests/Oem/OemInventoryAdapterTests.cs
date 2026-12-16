@@ -398,7 +398,10 @@ public class OemInventoryAdapterTests
         var values = new Dictionary<string, string?>
         {
             ["Oem:oem-a:Endpoint"] = "https://oem-a.example.test/inventory",
-            ["Oem:oem-b:Endpoint"] = "https://oem-b.example.test/inventory"
+            ["Oem:oem-b:Endpoint"] = "https://oem-b.example.test/inventory",
+            // These adapter tests exercise individual outcomes. OemResilienceTests covers the default retry path.
+            ["Oem:oem-a:MaxRetryAttempts"] = "0",
+            ["Oem:oem-b:MaxRetryAttempts"] = "0"
         };
         foreach (var entry in settings ?? [])
         {

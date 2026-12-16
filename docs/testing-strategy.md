@@ -5,7 +5,7 @@ Use xUnit and TDD in the existing test project. The current empty fact verifies 
 | Level | What to verify |
 | --- | --- |
 | Unit | The four unfiltered canonical rows in the mapping contract, case and leading-zero preservation in SKUs, normalized location and currency, decimal prices without rounding, null source timestamps, filtering order, counts, zero and negative values, missing fields, duplicates and incompatible source shapes |
-| HTTP and resilience | Response mapping, missing and invalid headers, disabled partners, arbitrary URL rejection, OEM 429 with both Retry-After formats, HTTP 500, connection failure, timeout, cancellation and attempt limits |
+| HTTP and resilience | Response mapping, missing and invalid headers, disabled partners, arbitrary URL rejection, OEM 429 in both Retry-After formats, transient 5xx, connection failure, body and total deadlines, cancellation in flight and during backoff, OEM circuit isolation and recovery, and safe structured logs |
 | Storage integration | Byte-for-byte archive including malformed JSON, concurrent claims, terminal replay, lease expiration, and injected failures before archive, between archive and result, and between result and completion |
 | Functions host | Real HTTP route discovery, 200 health, sync summary and error envelope, response correlation, idempotency under parallel calls, and no secret or payload exposure |
 | Workflow | One healthy partner plus one failed partner, a partial HTTP 200, Catch after failure and timeout, skipped and all-failed outcomes, and targeted recovery with the original key |
