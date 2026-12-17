@@ -12,6 +12,12 @@ The solution contains four `net10.0` projects. Core has no direct NuGet dependen
 
 Functions configures ASP.NET Core integration and conditionally registers the Azure Monitor OpenTelemetry exporter. Core contains canonical inventory validation and the OEM adapter interfaces. Infrastructure contains the OEM-A and OEM-B adapters and their registration extension. The test project covers canonical validation and adapter behaviour with captured fixtures and stub HTTP handlers.
 
+## Sprint 2 delivery boundary
+
+The implemented sync ends at the terminal ingestion manifest. [ADR 002](decisions/002-erp-delivery-architecture.md) proposes a separate local processor that reads verified committed snapshots, calls the mock ERP and confirms a transactional SQLite receipt. [Delivery recovery](workflows/erp-delivery.md) is independent of supplier sync replay. [Sprint 2](sprint-2-backlog.md) adds authorised operations queries for the React dashboard. This is design work only.
+
+The [AEIH-006 status](backlog.md#aeih-006--orchestrate-scheduled-partner-sync-in-logic-apps) distinguishes the manually verified standalone OEM-A workflow from the multi-partner Azure target below. Cloud deployment is paused.
+
 ## Target design
 
 ```mermaid
@@ -40,7 +46,7 @@ flowchart LR
 | Bicep | Defines repeatable Azure resources, access roles and environment settings. |
 | GitHub Actions | Builds and tests code, validates infrastructure and coordinates approved releases using federated authentication. |
 
-Both verified mocks return one object containing an array. OEM-A uses a flat row shape, and OEM-B nests availability and pricing. Each adapter uses the [field mapping contract](api-contracts.md#oem-field-mapping). Treat each mock response as one snapshot in v1. Start with a proposed 5 MiB body and 10,000 item cap. Confirm production feed limits and paging before relying on full-snapshot semantics. Reject incomplete or oversized feeds and record the reason with any available evidence. Never treat a truncated archive as complete. The output is a per-run canonical inventory artifact and a manifest. A future consumer should read results only once the manifest reaches a successful terminal state.
+Both verified mocks return one object containing an array. OEM-A uses a flat row shape, and OEM-B nests availability and pricing. Each adapter uses the [field mapping contract](api-contracts.md#oem-field-mapping). Treat each mock response as one snapshot in v1. The adapters enforce a 5 MiB body and 10,000 item cap. Confirm production feed limits and paging before relying on full-snapshot semantics. Reject incomplete or oversized feeds and record the reason with any available evidence. Never treat a truncated archive as complete. The output is a per-run canonical inventory artifact and a manifest. Consumers must read results only once the manifest reaches a successful terminal state.
 
 The adapter exposes `FetchAsync` and `Transform` separately. Fetch returns the complete response body, content type and acquisition time for archival. Transform retains that time, returns one result per source row in source order and distinguishes wire errors, Core validation errors and configured filtering. The resolver selects a registered adapter by normalized partner code. JSON parsing and schema validation occur outside the HTTP retry pipeline.
 

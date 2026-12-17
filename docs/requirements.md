@@ -18,6 +18,6 @@
 - Use synthetic data and configured partner destinations. Reject caller-supplied URLs. Keep raw payloads, tokens, keys and unrestricted blob locations out of responses and telemetry.
 - Use cancellable async I/O, bounded retries, and a measured request budget. After a response is lost, callers use the same idempotency key.
 - Preserve valid rows when individual rows fail validation. A batch with only invalid rows fails. A genuinely empty source or a valid batch whose rows are all filtered produces an empty result.
-- Treat the canonical artifact as the output of this release. Downstream inventory publication, API Management and Service Bus remain outside the foundation.
+- Sprint 1 ends at the committed canonical artifact. [Sprint 2 ERP requirements](erp-requirements.md) extend that boundary through local delivery. API Management and Service Bus remain out of scope.
 - Both captured mock feeds lack source timestamps and wire schema versions. Store AEIH's fetch timestamp separately and record the adapter contract revision.
 - Confirm production feed ownership, pagination, quantity and price semantics, rate limits, schedule, retention and alert thresholds before enabling production runs. The architecture and workflows specify proposed starting values where needed.

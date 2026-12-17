@@ -1,6 +1,6 @@
 # API contracts
 
-The AEIH routes below define the planned v1 API. The source mappings are based on the captured Mocki responses. Canonical timestamps use ISO 8601 UTC. Azure calls use HTTPS and Entra bearer tokens. The deployed Function App requires authentication for both routes. Authorisation for sync includes access to the requested partner. Local development may run Azure Functions Core Tools without Azure authentication.
+The AEIH routes below define the existing ingestion API. See the [Sprint 1 OpenAPI baseline](openapi/aeih-v1.json), [compatibility policy](api-versioning.md) and separate [ERP design](erp-api-contracts.md). The source mappings are based on the captured Mocki responses. Canonical timestamps use ISO 8601 UTC. Azure calls use HTTPS and Entra bearer tokens. The deployed Function App requires authentication for both routes. Authorisation for sync includes access to the requested partner. Local development may run Azure Functions Core Tools without Azure authentication.
 
 ## GET /api/health
 

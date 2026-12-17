@@ -1,6 +1,8 @@
 # Jira delivery backlog
 
-AEIH-001 established the platform design. AEIH-002 captures the external contracts and defines the implementation baseline. AEIH-003 through AEIH-008 are proposed follow-on tickets.
+AEIH-001–008 cover the foundation and cloud work. See the [Sprint 2 backlog](sprint-2-backlog.md) for AEIH-009A–I, AEIH-010, AEIH-011A–G and AEIH-012. Only the AEIH-009A design is currently authorised.
+
+The Sprint 1 checkpoint also includes AEIH-005-FIX-001 (local development authentication startup, completed) and AEIH-AUDIT-001 (technical audit, completed). The audit verified the local build, 162 application tests and five Azurite tests. Deployed controls remain outside that evidence.
 
 ## AEIH-001 — Establish the OEM Integration Platform Foundation
 
@@ -47,7 +49,7 @@ Acceptance criteria
 
 Depends on the canonical contract in AEIH-002. Integrates with AEIH-003 and AEIH-005.
 
-Implemented and verified against Azurite. Azure deployment, container provisioning, managed identity verification and lifecycle policy configuration remain part of AEIH-007. AEIH-005 is the next implementation ticket.
+Implemented and verified against Azurite. Azure deployment, container provisioning, managed identity verification and lifecycle policy configuration remain part of AEIH-007.
 
 Acceptance criteria
 
@@ -71,7 +73,7 @@ Acceptance criteria
 
 ## AEIH-006 — Orchestrate scheduled partner sync in Logic Apps
 
-Depends on AEIH-005. Azure smoke execution also depends on AEIH-007.
+Partially implemented, deferred. The Technical Lead reports that the standalone OEM-A Logic Apps workflow was manually verified in Azure. Its definition has not yet been added to this repository. Import and review a sanitised definition before claiming reproducibility. Multi-partner orchestration and failure isolation remain unverified. The full workflow depends on AEIH-005 and the managed environment on AEIH-007.
 
 Acceptance criteria
 

@@ -1,6 +1,6 @@
 # Automotive Enterprise Integration Hub
 
-AEIH is a .NET 10 and Azure integration platform for connecting automotive OEMs through a common inventory API. Each OEM keeps its source contract. AEIH archives the source response, maps eligible inventory to a canonical format, and uses Azure Logic Apps to schedule and monitor partner runs.
+AEIH is a .NET 10 and Azure integration platform for connecting automotive OEMs through a common inventory API. Each OEM keeps its source contract. AEIH archives the source response, maps eligible inventory to a canonical format, and records integration results. See [AEIH-006](docs/backlog.md#aeih-006--orchestrate-scheduled-partner-sync-in-logic-apps) for the current Logic Apps scope.
 
 AEIH exposes liveness and inventory synchronisation through the .NET 10 Functions worker. The sync route fetches the configured OEM feed, archives the source payload and persists its canonical snapshot and run result.
 
@@ -57,6 +57,7 @@ Repeat either POST with its original key to replay the saved result. Use a new k
 
 ## Documentation
 
+- [Sprint 2 plan](docs/sprint-2-backlog.md), [ERP requirements](docs/erp-requirements.md), [ERP API design](docs/erp-api-contracts.md) and [version policy](docs/api-versioning.md)
 - [Requirements](docs/requirements.md), [architecture](docs/architecture.md), and [architecture decision](docs/decisions/001-integration-architecture.md)
 - [API contracts](docs/api-contracts.md), [inventory sync](docs/workflows/inventory-sync.md), and [partner customisation](docs/workflows/partner-customisation.md)
 - [Testing strategy](docs/testing-strategy.md), [deployment](docs/deployment.md), and [operations runbook](docs/operations/runbook.md)

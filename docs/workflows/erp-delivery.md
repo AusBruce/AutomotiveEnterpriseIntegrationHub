@@ -1,0 +1,32 @@
+# ERP delivery and recovery
+
+AEIH-009A design for AEIH-009D–I. The [ingestion workflow](inventory-sync.md) remains independently replayable.
+
+## Work discovery and ownership
+
+1. On local startup and periodic bounded scans, reconcile terminal ingestion manifests against `integration-deliveries/mock-erp/{partnerCode}/{syncId}.json`. Start with explicitly enrolled runs or a configured cutover instant based on original acceptance time. Do not silently publish historical test runs. Until configured, leave discovery disabled. Never publish from a Blob listing of provisional snapshots.
+2. Apply [ERP-05](../erp-requirements.md#mvp-business-rules). For a usable terminal manifest verify the partner, sync, attempt membership, schema, pinned revisions, original observation time, referenced raw and canonical SHA-256 values and linkage. Check counts, item and rejection lengths and canonical row validity including uniqueness. An inaccessible store defers processing. Corrupt or inconsistent evidence blocks sending and requires investigation.
+3. Conditionally create one record with If-None-Match *, stable deliveryId, destination, partner, sync and original correlation IDs, snapshot reference and hash, observation, mapping revision and state. Losing creators reload the winner. A valid zero-item result ends as `no_items`. A scan repairs a crash after ingestion commit but before delivery creation.
+4. Acquire a renewable lease, reread state and require both the lease ID and current ETag on every change. Only one owner advances an eligible record. Link worker shutdown and lease loss to cancellation. Stop on ownership loss. A stale worker cannot commit status, even if an external call completed.
+5. Under ownership, map only verified accepted items. Save the exact immutable UTF-8 body privately, conditional on creation, and checkpoint its reference and SHA-256 before the first POST. Verify and reuse an existing artifact after an uncertain write. Never send uncheckpointed bytes. Record attempt number, start time, next eligibility, safe failure classification and receipt when confirmed. Do not log the body, keys or credentials.
+
+## State transitions
+
+| Current event | Durable action |
+| --- | --- |
+| New eligible work | pending → in_progress before sending. Retry claimants must recheck state under the lease. |
+| Valid 200 POST or GET | Verify [receipt invariants](../erp-api-contracts.md#receipt-invariants), then save delivered and the original receipt. Expose stale counts separately. |
+| Known transient refusal such as 429 | retry_pending with a bounded next eligible time. |
+| Timeout, connection loss after possible send, 5xx, cancelled in-flight call, expired in_progress ownership, lost state acknowledgement or invalid success body | Treat as confirmation_unknown. Re-read durable state first. If still uncertain, look up the original deliveryId. |
+| GET receipt returns 404 | Commit may still be in flight. Only retry the same frozen request under the original identity within budget. |
+| GET unavailable or unauthorised | Preserve uncertainty. Back off or require operator intervention. Never invent a success or allocate a replacement identity. |
+| Receipt identity or hash mismatch on lookup | Quarantine as confirmation_unknown, disable automatic writes and investigate. |
+| Definitive write refusal (400, 401, 403, 404, 409, 413, 415, 422) or invalid mapping | failed_permanent with safe reason. Escalate. Never silently remove a bad row or override a conflict. |
+
+A failed status save leaves the last durable state authoritative. After reacquiring ownership, reconcile a possibly sent request before replay. Never rerun ingestion for delivery recovery. Only a confirmed receipt establishes delivered. A prior delivered or no_items record cannot be retried.
+
+## Bounded recovery policy
+
+Proposed starting budget per cycle is 15 seconds, at most 5 seconds per attempt, at most two additional HTTP attempts including reconciliation. Permit up to three automatic cycles total per delivery. Use one retry owner, exponential backoff with jitter, honour Retry-After and defer waits that exceed the budget. Isolate the ERP circuit from OEM clients. Never reuse the OEM GET policy blindly for writes. Track sends durably, count a possibly sent attempt against the budget and never retry caller cancellation inline.
+
+On exhaustion retain retry_pending or confirmation_unknown with automatic retries disabled. An authorised, audited operator action may grant another bounded cycle after checking cause and eligibility. Reconcile uncertain confirmation first. Require the same immutable input, ownership and receipt checks. Corrected data requires a new approved source run. Log partner, sync, delivery and correlation IDs, attempt, duration, status and failure class. Surface pending, failed and uncertain outcomes separately in the dashboard.
