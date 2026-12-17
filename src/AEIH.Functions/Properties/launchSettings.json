@@ -2,8 +2,11 @@
   "profiles": {
     "AEIH_Functions": {
       "commandName": "Project",
-      "commandLineArgs": "--port 7006",
-      "launchBrowser": false
+      "commandLineArgs": "--address 127.0.0.1 --port 7006",
+      "launchBrowser": false,
+      "environmentVariables": {
+        "AZURE_FUNCTIONS_ENVIRONMENT": "Development"
+      }
     }
   }
 }

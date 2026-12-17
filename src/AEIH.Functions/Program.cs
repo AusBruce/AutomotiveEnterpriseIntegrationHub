@@ -1,3 +1,6 @@
+using AEIH.Functions.Http;
+using AEIH.Infrastructure.Oem;
+using AEIH.Infrastructure.Storage;
 using Azure.Monitor.OpenTelemetry.Exporter;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Builder;
@@ -9,6 +12,9 @@ using OpenTelemetry;
 var builder = FunctionsApplication.CreateBuilder(args);
 
 builder.ConfigureFunctionsWebApplication();
+ApiAccess.Register(builder.Services, builder.Configuration, builder.Environment);
+builder.Services.AddOemInventoryAdapters(builder.Configuration.GetSection("Oem"));
+builder.Services.AddInventoryBlobStorage(builder.Configuration.GetSection("Storage"));
 
 if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING")))
 {

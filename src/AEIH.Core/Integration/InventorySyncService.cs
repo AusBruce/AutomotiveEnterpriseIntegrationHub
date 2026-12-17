@@ -19,9 +19,8 @@ public sealed class InventorySyncService(
     {
         cancellationToken.ThrowIfCancellationRequested();
         var correlationId = request.CorrelationId ?? Guid.NewGuid();
-        var partner = request.PartnerCode?.Trim().ToLowerInvariant();
-        if (string.IsNullOrEmpty(partner) || !partner.All(character => char.IsAsciiLetterOrDigit(character) || character == '-')
-            || !IsIdempotencyKey(request.IdempotencyKey))
+        var partner = InventorySyncRequest.NormalizePartnerCode(request.PartnerCode);
+        if (partner is null || !InventorySyncRequest.IsValidIdempotencyKey(request.IdempotencyKey))
         {
             return new(400, "invalid_request", "The partner code or idempotency key is invalid.", null, null, correlationId);
         }
@@ -199,10 +198,6 @@ public sealed class InventorySyncService(
     private static InventorySyncResult Outcome(IntegrationRunIdentity identity, int status, string code,
         string? message = null, InventoryCounts? counts = null) =>
         new(status, code, message, identity.PartnerCode, identity.SyncId, identity.CorrelationId, counts);
-
-    private static bool IsIdempotencyKey(string? key) =>
-        key is { Length: >= 1 and <= 128 } && key.All(character => char.IsAsciiLetterOrDigit(character)
-            || character is '.' or '_' or ':' or '-');
 
     private static string Hash(string value) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 }

@@ -2,7 +2,19 @@ using AEIH.Core.Inventory;
 
 namespace AEIH.Core.Integration;
 
-public sealed record InventorySyncRequest(string PartnerCode, string IdempotencyKey, Guid? CorrelationId = null);
+public sealed record InventorySyncRequest(string PartnerCode, string IdempotencyKey, Guid? CorrelationId = null)
+{
+    public static string? NormalizePartnerCode(string? value)
+    {
+        var partner = value?.Trim().ToLowerInvariant();
+        return !string.IsNullOrEmpty(partner) &&
+            partner.All(character => char.IsAsciiLetterOrDigit(character) || character == '-') ? partner : null;
+    }
+
+    public static bool IsValidIdempotencyKey(string? key) =>
+        key is { Length: >= 1 and <= 128 } && key.All(character => char.IsAsciiLetterOrDigit(character)
+            || character is '.' or '_' or ':' or '-');
+}
 
 public sealed record InventoryCounts(int Received, int Accepted, int Filtered, int Rejected);
 

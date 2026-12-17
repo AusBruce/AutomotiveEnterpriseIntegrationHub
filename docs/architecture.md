@@ -44,7 +44,7 @@ Both verified mocks return one object containing an array. OEM-A uses a flat row
 
 The adapter exposes `FetchAsync` and `Transform` separately. Fetch returns the complete response body, content type and acquisition time for archival. Transform retains that time, returns one result per source row in source order and distinguishes wire errors, Core validation errors and configured filtering. The resolver selects a registered adapter by normalized partner code. JSON parsing and schema validation occur outside the HTTP retry pipeline.
 
-The future host composition root can call `AddOemInventoryAdapters(configuration.GetSection("Oem"))` and provide the `oem-a` and `oem-b` subkeys. Each requires `Endpoint` from the approved environment configuration. `ExpectedIdentity` defaults to the OEM envelope identity. An empty `AllowedLocations` list keeps all valid locations. Functions does not call the registration yet.
+The Functions host calls `AddOemInventoryAdapters(configuration.GetSection("Oem"))` with the `oem-a` and `oem-b` subkeys. Each requires `Endpoint` from the approved environment configuration. `ExpectedIdentity` defaults to the OEM envelope identity. An empty `AllowedLocations` list keeps all valid locations.
 
 ### OEM HTTP resilience
 
@@ -73,7 +73,7 @@ Record each attempt ID before writing data. Use deterministic, attempt-scoped ob
 
 An interrupted or storage-blocked run may resume with the same key when the lease is free. Reuse an existing archive before fetching again. If a response never made it to durable storage, that exact response may be unavailable after process loss. Record the incident through telemetry where possible, fail closed, and fetch again only as part of controlled recovery. A stored terminal upstream or data failure is replayed as recorded. Retain run state for at least the published deduplication window.
 
-AEIH-004 implements the reusable `InventorySyncService`. It validates a typed v1 request, resolves the adapter, claims the run, archives and checkpoints the raw bytes, transforms the archived payload, writes the canonical snapshot when usable, and publishes the terminal outcome. The future HTTP host owns authentication and wire-level request and response handling.
+AEIH-004 implements the reusable `InventorySyncService`. It validates a typed v1 request, resolves the adapter, claims the run, archives and checkpoints the raw bytes, transforms the archived payload, writes the canonical snapshot when usable, and publishes the terminal outcome. The Functions host validates Entra bearer tokens and partner roles, parses the wire request, and maps the service outcome to the public HTTP response.
 
 | Container | Naming and content |
 | --- | --- |

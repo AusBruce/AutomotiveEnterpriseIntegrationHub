@@ -60,6 +60,8 @@ Acceptance criteria
 
 Depends on AEIH-002 through AEIH-004 for the end-to-end sync.
 
+The HTTP routes, request validation, Entra bearer authentication and partner role checks are implemented. Azure App Service authentication and role assignment verification remain part of AEIH-007.
+
 Acceptance criteria
 
 - Functions exposes both documented routes in the existing project. Host tests verify health and sync paths, correlation headers, status mappings and response shapes.

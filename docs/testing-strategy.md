@@ -31,3 +31,11 @@ dotnet test tests/AEIH.Azurite.Tests/AEIH.Azurite.Tests.csproj --logger 'console
 ```
 
 The detailed output identifies persisted blob names, checksums, counts and recovered runs. Tests download the raw payload, canonical snapshot and manifest through the SDK, check container access, and exercise two independent providers and a stale lease. The stale-owner scenario breaks a real lease to simulate takeover without waiting for expiry. Unit tests inject ambiguous write acknowledgements and lost responses.
+
+## Functions HTTP verification
+
+Run the solution suite for request validation, status and response mapping, correlation replay, and authentication and partner authorization tests. The signing tests use locally generated tokens and test issuer metadata, so they run without Entra connectivity.
+
+For a live local check, follow the [Functions startup commands](../README.md#run-the-http-api-locally). Call health and POST a fresh key for each OEM. Repeat each POST with its original key and a different `X-Correlation-ID`. Confirm the response retains the same body, sync ID and original correlation header. In Azurite, compare the raw and canonical checksums to the terminal manifest and verify one attempt per completed key. Local signed-token tests and the live local smoke serve different purposes. Production Entra and platform throttling require validation in the deployed environment.
+
+Run `dotnet run -- --address 127.0.0.1 --port 7006` from `src/AEIH.Functions` using the default launch profile. If local startup asks for `Authentication:TenantId` and `Authentication:Audience`, check that the ignored `local.settings.json` includes `Authentication__AllowLocalAnonymous=true` from the example and that the Development profile loaded. The sample also includes the application storage and both OEM endpoint values needed for sync.

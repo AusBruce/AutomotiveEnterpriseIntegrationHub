@@ -2,7 +2,7 @@
 
 AEIH is a .NET 10 and Azure integration platform for connecting automotive OEMs through a common inventory API. Each OEM keeps its source contract. AEIH archives the source response, maps eligible inventory to a canonical format, and uses Azure Logic Apps to schedule and monitor partner runs.
 
-AEIH-001 defines the platform design. AEIH-002 verifies the two external mock contracts and specifies how to map them. The repository contains four projects, Functions host configuration, and a placeholder xUnit test. The routes, adapters, workflows, and Azure resources are planned.
+AEIH exposes liveness and inventory synchronisation through the .NET 10 Functions worker. The sync route fetches the configured OEM feed, archives the source payload and persists its canonical snapshot and run result.
 
 ## Verified mock feeds
 
@@ -25,6 +25,28 @@ dotnet test AEIH.sln
 ```
 
 The solution tests cover canonical validation, OEM adapters, HTTP resilience and integration orchestration. Run the [separate Azurite suite](docs/testing-strategy.md#azurite-verification) for actual storage and lease verification. Keep local credentials and `local.settings.json` out of Git.
+
+### Run the HTTP API locally
+
+Start Azurite and run the dedicated integration suite once to create or confirm the private development containers. The [Azurite verification commands](docs/testing-strategy.md#azurite-verification) include both steps. Start the Functions host in a second terminal from the Functions project directory. The Worker SDK launches Core Tools from its build output when you use `dotnet run`.
+
+```sh
+cd src/AEIH.Functions
+cp -n local.settings.example.json local.settings.json
+dotnet run -- --address 127.0.0.1 --port 7006
+```
+
+If `local.settings.json` already exists, merge the example's `Values` before starting. Check for `Authentication__AllowLocalAnonymous=true`, `Storage__ConnectionString=UseDevelopmentStorage=true`, and both `Oem__oem-a__Endpoint` and `Oem__oem-b__Endpoint`. The launch profile selects Development, and the arguments after `--` pass the loopback address and port to Core Tools. Local anonymous mode requires both Development and the local opt-in. Production and Azure-hosted instances require Entra authentication.
+
+```sh
+curl -i http://127.0.0.1:7006/api/health
+curl -i http://127.0.0.1:7006/api/v1/inventory/oem-a/sync \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: local-oem-a-001' --data '{}'
+curl -i http://127.0.0.1:7006/api/v1/inventory/oem-b/sync \
+  -H 'Content-Type: application/json' -H 'Idempotency-Key: local-oem-b-001' --data '{}'
+```
+
+Repeat either POST with its original key to replay the saved result. Use a new key for a fresh run. The [deployment guide](docs/deployment.md#functions-http-authentication) describes Entra token and partner role requirements.
 
 | Project | Responsibility |
 | --- | --- |

@@ -1,0 +1,11 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "Authentication__AllowLocalAnonymous": "true",
+    "Storage__ConnectionString": "UseDevelopmentStorage=true",
+    "Oem__oem-a__Endpoint": "https://mocki.io/v1/8b48fda7-c72d-47e0-9d33-1cb958df8e9c",
+    "Oem__oem-b__Endpoint": "https://mocki.io/v1/0813ab00-4eaa-480b-ae6a-72c76f9f0f26"
+  }
+}
