@@ -1,6 +1,6 @@
 # ADR 002 — Deliver committed supplier inventory to the local ERP
 
-**Status** Approved direction for Sprint 2. AEIH-009A contract details await review. Extends [ADR 001](001-integration-architecture.md).
+**Status** Approved direction for Sprint 2. Technical Lead approved AEIH-009A with exact display prices, immediate receipt-first provenance and local-only bearer authentication. Observation ordering does not guarantee upstream freshness. Extends [ADR 001](001-integration-architecture.md).
 
 ## Context
 

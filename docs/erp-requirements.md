@@ -1,6 +1,6 @@
 # Supplier availability requirements
 
-AEIH-009A · Sprint 2 design for Technical Lead review. [Sprint 1](requirements.md) produces a committed [canonical snapshot](api-contracts.md#oem-field-mapping). This extension publishes its accepted rows to a local mock ERP. [ADR 002](decisions/002-erp-delivery-architecture.md) defines ownership. The [backlog](sprint-2-backlog.md) assigns implementation and tests.
+AEIH-009A · Approved Sprint 2 requirements. [Sprint 1](requirements.md) produces a committed [canonical snapshot](api-contracts.md#oem-field-mapping). This extension publishes its accepted rows to a local mock ERP. [ADR 002](decisions/002-erp-delivery-architecture.md) defines ownership. The [backlog](sprint-2-backlog.md) assigns implementation and tests.
 
 ## MVP business rules
 

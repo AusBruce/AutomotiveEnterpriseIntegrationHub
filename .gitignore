@@ -483,3 +483,7 @@ $RECYCLE.BIN/
 
 .azurite/
 **/local.settings.json
+
+# Local Mock ERP state and secrets
+/src/AEIH.MockErp.Api/.local/
+/src/AEIH.MockErp.Api/appsettings.Development.json

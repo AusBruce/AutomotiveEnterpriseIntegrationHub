@@ -3,7 +3,7 @@
   "info": {
     "title": "Mock ERP",
     "version": "1.0.0-draft",
-    "description": "AEIH-009A design. Backend-only bearer credential with supplier scope. See ../erp-api-contracts.md for validation, ownership and ordering rules."
+    "description": "Approved target. Local synthetic MVP only. Backend-only bearer with supplier scope. Only health is implemented in AEIH-009B. See ../erp-api-contracts.md for validation, ownership and ordering rules."
   },
   "security": [
     {
@@ -11,6 +11,32 @@
     }
   ],
   "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getErpHealth",
+        "description": "Authenticated liveness check for the local synthetic MVP.",
+        "parameters": [
+          { "in": "header", "name": "X-Correlation-ID", "schema": { "type": "string", "format": "uuid" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Healthy",
+            "headers": { "X-Correlation-ID": { "schema": { "type": "string", "format": "uuid" } } },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": { "status": { "type": "string", "const": "ok" } },
+                  "required": ["status"]
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error400" },
+          "401": { "$ref": "#/components/responses/Error401" }
+        }
+      }
+    },
     "/api/v1/suppliers": {
       "get": {
         "operationId": "listSuppliers",
@@ -547,6 +573,11 @@
             "minimum": 0,
             "description": "Exactly representable nonnegative System.Decimal. No rounding."
           },
+          "unitPriceText": {
+            "type": ["string", "null"],
+            "description": "Exact plain decimal for display, equal to unitPrice. Null iff price is absent.",
+            "pattern": "^(0|[1-9][0-9]{0,28})([.][0-9]{0,27}[1-9])?$"
+          },
           "currencyCode": {
             "type": [
               "string",
@@ -583,6 +614,7 @@
           "availableQuantity",
           "description",
           "unitPrice",
+          "unitPriceText",
           "currencyCode",
           "sourceUpdatedAtUtc",
           "observedAtUtc",
@@ -591,6 +623,7 @@
         "oneOf": [
           {
             "properties": {
+              "unitPriceText": { "type": "string" },
               "unitPrice": {
                 "type": "number",
                 "minimum": 0,
@@ -610,6 +643,7 @@
           },
           {
             "properties": {
+              "unitPriceText": { "type": "null" },
               "unitPrice": { "type": "null" },
               "currencyCode": { "type": "null" }
             }

@@ -1,17 +1,20 @@
 # Mock ERP HTTP contract
 
-AEIH-009A design · [ERP OpenAPI](openapi/mock-erp-v1.json) defines wire shapes. This document defines cross-field checks and protocol behaviour. [Business rules](erp-requirements.md) define eligibility and ordering. [Version policy](api-versioning.md) protects the separate Sprint 1 host.
+Approved AEIH-009A target · [ERP OpenAPI](openapi/mock-erp-v1.json) defines wire shapes. This document defines cross-field checks and protocol behaviour. [Business rules](erp-requirements.md) define eligibility and ordering. [Version policy](api-versioning.md) protects the separate Sprint 1 host.
 
 ## Transport and access
 
-Use a configured HTTPS origin and JSON UTF-8. No URL overrides. For local synthetic data the ERP accepts a backend-only opaque bearer credential mapped by configuration to read and/or write permission and an allowed set of suppliers. Validate credentials before disclosing data. Never send service credentials to React or log keys, tokens or raw payloads. Missing or invalid credentials return 401 with `WWW-Authenticate: Bearer`. Insufficient route permission or an explicitly disallowed partner returns 403. Apply partner scope before search, totals and paging. Hide inaccessible individual resources with 404.
+Use a configured HTTPS origin and JSON UTF-8. No URL overrides. Local synthetic MVP authentication only. Store tokens in environment variables or ignored configuration. Compare fixed-length credential digests in constant time. Do not use this model in production. The ERP accepts a backend-only opaque bearer credential mapped by configuration to read and/or write permission and an allowed set of suppliers. Validate credentials before disclosing data. Never send service credentials to React or log keys, tokens or raw payloads. Missing or invalid credentials return 401 with `WWW-Authenticate: Bearer`. Insufficient route permission or an explicitly disallowed partner returns 403. Apply partner scope before search, totals and paging. Hide inaccessible individual resources with 404.
 
 Send one optional `X-Correlation-ID` UUID on GET. Generate one when absent. The batch requires the original ingestion correlation UUID on first submission. AEIH resends it on every retry. A different valid replay header only changes request tracing. Echo the request ID on all responses, generating a safe one for malformed input. The receipt body always identifies the original committed request even if a later GET or replay uses a different tracing header. UUIDs use hyphenated D form, lowercased on output. Delivery and sync IDs must be nonzero. Duplicate singleton headers, duplicate JSON keys, unknown request properties or query names, repeated parameters, wrong types and malformed syntax return 400. Missing required headers return 400. GET requests have no body. Check scope first. An unknown partner within authorised scope gives an empty filtered list or 404 on batch submission.
 
 ## Resources
 
+AEIH-009B exposes only authenticated health and the generated runtime document at `/openapi/v1.json`. The checked-in contract also describes the five business operations planned for AEIH-009C. Require the configured permission and partner claims on those operations when implemented.
+
 | Method and path | Permission and input | 200 result |
 | --- | --- | --- |
+| GET /api/v1/health | Authenticated local backend | Liveness `{"status":"ok"}` |
 | GET /api/v1/suppliers | Read, supplier query below | SupplierPage of authorised registered suppliers |
 | GET /api/v1/supplier-inventory | Read, inventory query below | InventoryPage of persisted supplier availability |
 | GET /api/v1/supplier-inventory/{id} | Read, positive integer 1..9007199254740991 | InventoryItem or 404 |
@@ -25,10 +28,10 @@ Apply the same identifier normalisation as the batch. Sort strings in binary ord
 Example GET `/api/v1/supplier-inventory?partnerCode=oem-a&search=BRK-001&page=1&pageSize=25&sort=sku&direction=asc`, after the sample update below.
 
 ```json
-{"items":[{"inventoryId":101,"partnerCode":"oem-a","sku":"BRK-001","warehouseCode":"MEL","availableQuantity":50,"description":"Front Brake Pad","unitPrice":129.99,"currencyCode":"AUD","sourceUpdatedAtUtc":null,"observedAtUtc":"2026-12-17T05:00:00Z","updatedAtUtc":"2026-12-17T05:00:02Z"}],"page":1,"pageSize":25,"totalCount":1,"totalPages":1}
+{"items":[{"inventoryId":101,"partnerCode":"oem-a","sku":"BRK-001","warehouseCode":"MEL","availableQuantity":50,"description":"Front Brake Pad","unitPrice":129.99,"unitPriceText":"129.99","currencyCode":"AUD","sourceUpdatedAtUtc":null,"observedAtUtc":"2026-12-17T05:00:00Z","updatedAtUtc":"2026-12-17T05:00:02Z"}],"page":1,"pageSize":25,"totalCount":1,"totalPages":1}
 ```
 
-Supplier objects require partnerCode and displayName (1..128). Inventory output requires all example fields. Only description, price pair and source timestamp can be null.
+Supplier objects require partnerCode and displayName (1..128). Inventory output requires all example fields. Only description, price pair, unitPriceText and source timestamp can be null. In both query shapes unitPriceText is required, null iff unitPrice is null. Otherwise use the equal invariant plain decimal without exponent, redundant leading zeroes or trailing fractional zeroes (24.50 becomes "24.5", zero becomes "0"). JavaScript Number can round large integers and decimal fractions. React must display this string without a Number conversion. Batch requests still accept numeric unitPrice only.
 
 ## Batch mapping and validation
 
