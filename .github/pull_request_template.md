@@ -1,24 +1,33 @@
-## Ticket, outcome and scope
+## Ticket and outcome
 
-Link the ticket. Describe the business outcome, exclusions and dependencies.
+Ticket ID and link (use a non-closing reference such as `Refs #<issue-number>`)
 
-## Evidence
+Describe the user outcome, scope, exclusions and dependencies.
 
-| Acceptance scenario | Command or demonstration | Actual result |
+## Acceptance criteria and verification
+
+| Acceptance criterion | Command or demonstration | Actual result |
 | --- | --- | --- |
 | Given … when … then … | | |
 
-Include RED, GREEN, refactor, test totals, skips and limitations. Explain inapplicable gates.
+Include environment, RED/GREEN/refactor evidence where applicable, build warnings, test totals, failures and skips. Explain inapplicable checks. Report any failed or unavailable required verification as a blocker before requesting review.
 
-## Risk and rollback
+## Technical decisions and limitations
 
-Describe compatibility, schema changes, rollback, data integrity, authorisation and operational impact. Link updated contracts and instructions.
+Explain key decisions, trade-offs, compatibility, security, data integrity and operational impact. Link changed contracts and instructions. Identify limitations and remaining risks.
 
-## Review
+## Rollback
 
-- [ ] [Ready](../docs/definition-of-ready.md) and applicable [Done](../docs/definition-of-done.md) gates checked
-- [ ] No secrets, local settings, generated databases or unrelated changes
-- [ ] Required builds, tests and documentation checks passed
-- [ ] Independent review, Technical Lead acceptance and explicit merge approval recorded
+Describe how to reverse the change safely and verify recovery, including migration or data impacts.
 
-Follow the [Git workflow](../docs/git-workflow.md). Deployment requires separate approval.
+## Author self-review
+
+- [ ] Reviewed the complete ticket diff against main and checked the acceptance evidence.
+- [ ] Excluded unrelated changes, secrets, local settings, build artifacts and database files.
+- [ ] Passed all applicable build, test, security and documentation checks.
+
+## Review handoff
+
+Link this PR and revision on the open ticket, move it to **In Review** and stop. Address findings with new commits on this branch and refresh the evidence here.
+
+Record separate review (AI-assisted review is permitted) and human acceptance on the final revision. Author self-review cannot replace separate review. Only the repository owner merges. Never automate approval or merge or enable auto-merge. Keep the ticket open until review, acceptance and merge are confirmed. Azure provisioning and deployment require separate approval.
