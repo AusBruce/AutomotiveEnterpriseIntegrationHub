@@ -10,6 +10,18 @@ Only a terminal 200 with consistent success status and counts qualifies. The raw
 
 Treat InvalidSnapshotException as missing, provisional or inconsistent evidence. Defer an inaccessible store on IntegrationStorageException and propagate caller cancellation. Verification trusts the supplied identity and storage write permissions. SHA-256 detects mismatches but cannot authenticate coordinated replacement of the manifest and both artifacts. Preserve the pinned rules revision across configuration changes. Never recompute eligibility by rerunning current partner filters.
 
+## ERP destination adapter
+
+AEIH-009E adds the [Core port](../../src/AEIH.Core/Integration/IErpDestination.cs) and [Infrastructure adapter](../../src/AEIH.Infrastructure/Erp/ErpDestination.cs). Registration is opt-in. An assigned backend host calls `services.AddErpDestination(configuration.GetSection("ErpDestination"))`. The current Functions ingestion path has no dependency on ERP availability or credentials.
+
+- Set `ErpDestination__Origin` to the local HTTPS origin, for example `https://localhost:7101`. Use a trusted certificate. Paths, credentials in URLs, redirects, cookies and proxies are disabled. Certificate validation remains enabled.
+- Supply `ErpDestination__Token` privately from the same synthetic scoped credential as the [local ERP](../../README.md#run-the-mock-erp-locally). Grant write for submission and read for lookup. Never place the token in frontend settings or log it. Restart to rotate the configuration.
+- Call `Prepare` with the verified snapshot and the caller's stable delivery UUID. Handle zero accepted rows before mapping. `ErpMappingException` means no batch can be submitted. The adapter checks the [batch bounds](../erp-api-contracts.md#batch-mapping-and-validation) and never splits or repairs data. Store the exact bytes from `CopyBody()` with the SHA-256 and original identity before sending. The adapter owns no durable state.
+- Pass the prepared descriptor to `SubmitAsync` or `LookupAsync`. Each invocation makes one application attempt with the earlier of caller cancellation and five seconds, including response reads. For logs, each call represents a single attempt. Caller cancellation propagates. Treat cancellation after a possible send as uncertain.
+- Only a matching completed receipt confirms evaluation. Parsed JSON responses are capped at 64 KiB, including streams without a declared size. A malformed confirmation returns `invalid_confirmation`. A lookup 404 returns `receipt_absent` with unknown outcome. Preserve uncertainty on lookup denial or unavailability. A definitive POST refusal retains HTTP status and safe classification. Only recognised, correlated conflict codes are surfaced from a 409 body. For 429 and 503, unsigned delay seconds saturate at the maximum signed 32-bit integer. No automatic retries occur.
+
+Submission and lookup can reuse the same in-memory descriptor. Cross-process recovery, checkpointing and retry scheduling remain separate work. The following workflow describes the planned processor.
+
 ## Work discovery and ownership
 
 1. On local startup and periodic bounded scans, reconcile terminal ingestion manifests against `integration-deliveries/mock-erp/{partnerCode}/{syncId}.json`. Start with explicitly enrolled runs or a configured cutover instant based on original acceptance time. Do not silently publish historical test runs. Until configured, leave discovery disabled. Never publish from a Blob listing of provisional snapshots.

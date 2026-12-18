@@ -80,3 +80,20 @@ AEIH-009D began with 28 failing unit cases and 21 failing Azurite cases. After t
 - [Unit cases](../tests/AEIH.Tests/Storage/SnapshotVerifierTests.cs) exercise identity, pinned revisions, attempt membership, precise timestamps and prices, invalid rows, duplicate keys, status and count consistency.
 - [Blob cases](../tests/AEIH.Azurite.Tests/VerifiedSnapshotTests.cs) check unchanged ETags, zero extra fetches, partial and empty results, cancellation, missing artifacts, altered bytes, references and metadata. Rehashed documents still fail schema, count, row and rejection validation.
 - [Recovery cases](../tests/AEIH.Azurite.Tests/InventoryBlobIntegrationTests.cs) reject a persisted snapshot before terminal commit, accept it after recovery and verify reuse across attempts with the original observation.
+
+## ERP destination adapter
+
+Run `dotnet test tests/AEIH.Tests --filter FullyQualifiedName~ErpDestinationTests` from the repository root. The [72 deterministic cases](../tests/AEIH.Tests/Erp/ErpDestinationTests.cs) use a generated test credential, synthetic snapshots, a controlled HTTP handler and captured logs. No live service or cloud credentials are required.
+
+| Issue #6 | Evidence |
+| --- | --- |
+| AC-01, AC-02 | Compare v1 fields, original instants, ordered keys, nulls, zero and exact decimal extrema. Compare preparations, defensive copies, transmitted bytes and SHA-256. |
+| AC-03 | Accept 1 and 10,000 rows. Reject zero, 10,001, excessive UTF-8 size, invalid scalar values, duplicate keys, mixed partners and malformed values before transport. |
+| AC-04 | Inspect method, URI, headers and bearer. Reject invalid origins and credentials. Inspect the default transport for disabled redirects and cookies. |
+| AC-05, AC-06 | Verify matching and all-stale receipts. Reject incomplete, malformed, oversized, mismatched and inconsistent confirmations on both paths. |
+| AC-07, AC-08 | Assert one attempt for refusal, throttling, server faults, transport errors and timeout. Check bounded retry hints, allowlisted conflicts, lookup absence and cancellation. |
+| AC-09 | Resolve the registered client and check log identifiers, status and outcome. Exclude credentials, idempotency headers, inventory and server text. |
+
+The corrected RED run had 66 failing cases. After the first green pass, three additional failures exposed lost conflict detail and a discarded large retry delay. Final regression passed 270 application, 94 Mock ERP and 27 separate Azurite tests with no skips. The solution built without warnings or errors.
+
+A temporary local smoke harness used two partial synthetic ingestion runs, the verified reader and a disposable ERP SQLite file. The default client correctly refused an untrusted localhost certificate. With the exact public development certificate pinned in the harness only, POST, GET and replay confirmed both batches. SQLite held one row at 50 after 30 and two receipts. Foreign keys passed. The adapter retains standard TLS validation. This smoke exercise did not run a durable processor.
