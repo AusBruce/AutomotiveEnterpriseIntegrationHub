@@ -58,7 +58,10 @@ AEIH-009G makes the [durable processor](../../src/AEIH.Core/Integration/Delivery
 | GET receipt returns 404 | Commit may still be in flight. Only retry the same frozen request under the original identity within budget. |
 | GET unavailable or unauthorised | Preserve uncertainty. Back off or require operator intervention. Never invent a success or allocate a replacement identity. |
 | Invalid receipt in a completed 200 lookup, including identity or hash mismatch | Quarantine as confirmation_unknown, disable automatic writes and investigate. |
-| Definitive write refusal (400, 401, 403, 404, 409, 413, 415, 422) or invalid mapping | failed_permanent with safe reason. Escalate. Never silently remove a bad row or override a conflict. |
+| Permanent replay refusal after an uncertain POST and GET 404 | Keep confirmation_unknown and quarantine. Retain the replay HTTP status, safe refusal code, original ID and frozen body. Disable automation and operator grants pending investigation. |
+| Definitive write refusal (400, 401, 403, 404, 409, 413, 415, 422) without an earlier uncertain POST, or invalid mapping | failed_permanent with safe reason. Escalate. Never silently remove a bad row or override a conflict. |
+
+[Issue #8](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/8) distinguishes a definitive refusal from an uncertain write but does not specify their combination across attempts. Under the [receipt lookup contract](../erp-api-contracts.md#resources), a 404 can precede a commit. A 401 or 403 on the replay establishes only that the ERP refused that request. Investigate the original delivery ID and payload hash against ERP receipt evidence. Do not rotate the ID or clear quarantine to force a write.
 
 A failed status save leaves the last durable state authoritative. After reacquiring ownership, reconcile a possibly sent request before replay. Never rerun ingestion for delivery recovery. Only a confirmed receipt establishes delivered. A prior delivered or no_items record cannot be retried.
 
