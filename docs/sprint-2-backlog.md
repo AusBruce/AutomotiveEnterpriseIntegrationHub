@@ -63,7 +63,7 @@ As a supplier operator, I want to apply an absolute batch and query its receipt 
 
 ### AEIH-009D — Verified snapshot reader
 
-Enabler · P0 · 5 points · Not started · Depends on 004, 009A.
+Enabler · P0 · 5 points · In Review · Depends on 004, 009A.
 
 As an integration developer, I want to read accepted committed inventory so I can avoid re-fetching a changed feed.
 
@@ -71,7 +71,7 @@ As an integration developer, I want to read accepted committed inventory so I ca
 - **Technical requirements** — Verify revision, keys, metadata and checksums through a Core port.
 - **Acceptance criteria** — Unit and Azurite tests return committed items with original times, reject corrupt schema, identity, counts, checksums, raw linkage and provisional artifacts.
 - **Done** — Prove rejection of provisional artifacts.
-- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Verification evidence** — [Reader verification](testing-strategy.md#verified-snapshot-reader) and [issue #5](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/5). Separate review and human acceptance pending.
 - **Out of scope** — ERP submission.
 
 ### AEIH-009E — ERP destination adapter

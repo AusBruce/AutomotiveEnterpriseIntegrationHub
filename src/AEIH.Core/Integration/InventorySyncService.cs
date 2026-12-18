@@ -13,7 +13,7 @@ public sealed class InventorySyncService(
     TimeProvider clock)
 {
     // The v1 request has no body options. Every validated empty JSON object has the same semantics.
-    private static readonly string V1Fingerprint = Hash("{}");
+    public static string V1Fingerprint { get; } = Hash("{}");
 
     public async Task<InventorySyncResult> SyncAsync(InventorySyncRequest request, CancellationToken cancellationToken)
     {

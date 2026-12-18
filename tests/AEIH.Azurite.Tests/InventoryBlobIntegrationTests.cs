@@ -16,7 +16,7 @@ using Xunit.Abstractions;
 
 namespace AEIH.Azurite.Tests;
 
-public class InventoryBlobIntegrationTests(ITestOutputHelper output)
+public partial class InventoryBlobIntegrationTests(ITestOutputHelper output)
 {
     private const string Feed = """
         {"manufacturer":"OEM-A","inventory":[
@@ -169,6 +169,10 @@ public class InventoryBlobIntegrationTests(ITestOutputHelper output)
         using var document = JsonDocument.Parse(body.ToMemory());
         Assert.Equal(original.Reference.Sha256, document.RootElement.GetProperty("archive").GetProperty("sha256").GetString());
         Assert.Equal(2, document.RootElement.GetProperty("attempts").GetArrayLength());
+        var verified = await second.GetRequiredService<IVerifiedSnapshotReader>().ReadAsync(identity, default);
+        Assert.NotEqual(verified.Archive.AttemptId, verified.Snapshot.AttemptId);
+        Assert.Equal(original.Reference.ObservedAtUtc, verified.Snapshot.ObservedAtUtc);
+        Assert.Equal("KEEP", Assert.Single(verified.Items).Sku);
         output.WriteLine($"Recovered {manifest.Name} from archived attempt {attempt}, stale write rejected.");
     }
 
@@ -201,9 +205,15 @@ public class InventoryBlobIntegrationTests(ITestOutputHelper output)
         }
 
         using var second = await OpenStorageAsync(handler);
+        var reader = second.GetRequiredService<IVerifiedSnapshotReader>();
+        await Assert.ThrowsAsync<InvalidSnapshotException>(() => reader.ReadAsync(identity, default));
+
         var recovered = await Sync(second, request);
         Assert.Equal("partially_succeeded", recovered.Code);
         Assert.Equal(stored.Counts, recovered.Counts);
+        var verified = await reader.ReadAsync(identity, default);
+        Assert.Equal(stored, verified.Snapshot);
+        Assert.Equal("KEEP", Assert.Single(verified.Items).Sku);
         Assert.Equal(0, handler.Requests);
         var blobs = second.GetRequiredService<BlobServiceClient>();
         var canonical = await GetArtifactAsync(blobs, "canonical-snapshots", identity.SyncId);
