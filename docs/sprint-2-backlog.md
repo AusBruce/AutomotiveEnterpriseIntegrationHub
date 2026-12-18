@@ -115,7 +115,7 @@ As an operator, I want to reconcile uncertain writes so I can prevent duplicate 
 
 ### AEIH-009H — Backend acceptance
 
-Test · P0 · 5 points · Not started · Depends on 009G.
+Test · P0 · 5 points · In Review · Depends on 009G.
 
 As a Technical Lead, I want to verify the backend chain locally so I can detect cross-service regressions.
 
@@ -123,7 +123,7 @@ As a Technical Lead, I want to verify the backend chain locally so I can detect 
 - **Technical requirements** — Real HTTP with isolated storage and OpenAPI compatibility checks.
 - **Acceptance criteria** — Run both HTTP stubs through Azurite and ERP HTTP to real SQLite. Verify four identities, quantity update, replay, outage recovery and contract regression gates offline.
 - **Done** — Record repeatable 30 → 50, restart and recovery results.
-- **Verification evidence** — Pending — attach end-to-end run evidence.
+- **Verification evidence** — [Two isolated backend runs and 471 regression tests](backend-acceptance.md) for [issue #9](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/9).
 - **Out of scope** — Browser journeys.
 
 ### AEIH-009I — Operations queries

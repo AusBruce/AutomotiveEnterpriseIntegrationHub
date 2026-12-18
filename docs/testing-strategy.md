@@ -15,6 +15,10 @@ Use a local Azure Storage emulator where it supports the specific conditional-wr
 
 In CI, run `dotnet build AEIH.sln` and `dotnet test AEIH.sln`. Publish test results and coverage. Keep cloud smoke tests separate from deterministic PR checks. Use [backlog acceptance criteria](backlog.md) to trace behaviour to tickets.
 
+## Backend acceptance
+
+For [AEIH-009H and issue #9](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/9), use the [native runbook and AC evidence](backend-acceptance.md). After the solution and separate Azurite regressions, run `python3 -B tests/backend/acceptance.py` twice from the root. Each invocation owns a fresh local backend. A missing prerequisite, assertion failure, redaction failure or incomplete run blocks submission.
+
 ## Azurite verification
 
 With Azurite 3.38.0 or a compatible version installed, start the Blob emulator from the repository root.
