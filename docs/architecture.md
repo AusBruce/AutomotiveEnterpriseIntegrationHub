@@ -15,7 +15,9 @@ Functions configures ASP.NET Core integration and conditionally registers the Az
 
 ## Sprint 2 delivery boundary
 
-The implemented sync ends at the terminal ingestion manifest. [ADR 002](decisions/002-erp-delivery-architecture.md) proposes a separate local processor that reads verified committed snapshots, calls the mock ERP and confirms a transactional SQLite receipt. [Delivery recovery](workflows/erp-delivery.md) is independent of supplier sync replay. [Sprint 2](sprint-2-backlog.md) adds authorised operations queries for the React dashboard. AEIH-009B implements only the [local ERP foundation](../README.md#run-the-mock-erp-locally). Inventory operations, delivery processing and the dashboard are pending.
+The implemented sync ends at the terminal ingestion manifest. [ADR 002](decisions/002-erp-delivery-architecture.md) proposes a separate local processor that reads verified committed snapshots, calls the mock ERP and confirms a transactional SQLite receipt. [Delivery recovery](workflows/erp-delivery.md) is independent of supplier sync replay. [Sprint 2](sprint-2-backlog.md) adds authorised operations queries for the React dashboard. The [local ERP](../README.md#run-the-mock-erp-locally) now accepts direct batch submissions. The outbound adapter, delivery processor and dashboard are pending.
+
+[ERP endpoints](../src/AEIH.MockErp.Api/Http/InventoryEndpoints.cs) check permissions and supplier scope. BatchReader validates and fingerprints the original bytes. [InventoryService](../src/AEIH.MockErp.Api/Services/InventoryService.cs) applies observation ordering and atomically commits receipts and supplier availability. [InventoryQueries](../src/AEIH.MockErp.Api/Http/InventoryQueries.cs) restricts reads to authorised suppliers and performs filtering, ordering and paging in SQLite.
 
 The [AEIH-006 status](backlog.md#aeih-006--orchestrate-scheduled-partner-sync-in-logic-apps) distinguishes the manually verified standalone OEM-A workflow from the multi-partner Azure target below. Cloud deployment is paused.
 

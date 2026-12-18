@@ -3,7 +3,7 @@
   "info": {
     "title": "Mock ERP",
     "version": "1.0.0-draft",
-    "description": "Approved target. Local synthetic MVP only. Backend-only bearer with supplier scope. Only health is implemented in AEIH-009B. See ../erp-api-contracts.md for validation, ownership and ordering rules."
+    "description": "Local synthetic MVP only. Backend-only bearer with supplier scope. Includes health, supplier inventory and delivery receipts. See ../erp-api-contracts.md for validation, ownership and ordering rules."
   },
   "security": [
     {

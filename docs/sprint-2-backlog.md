@@ -50,7 +50,7 @@ As an ERP developer, I want to start a persistent local ERP so I can test real d
 
 ### AEIH-009C — Transactional inventory
 
-Story · P0 · 8 points · Not started · Depends on 009B.
+Story · P0 · 8 points · In review · Depends on 009A and 009B · Bruce + Codex.
 
 As a supplier operator, I want to apply an absolute batch and query its receipt so I can confirm stock without duplicate writes.
 
@@ -58,7 +58,7 @@ As a supplier operator, I want to apply an absolute batch and query its receipt 
 - **Technical requirements** — Five v1 routes, supplier permissions, exact display text and atomic receipt-first writes.
 - **Acceptance criteria** — Given earlier stock 30, when an authorised batch reports 50, then GET after restart shows one row at 50. Implement the five business routes. Test stale and conflicting equal updates, zero, absent price, exact prices, case, concurrent replay and atomic rollback without changing on-hand stock.
 - **Done** — Test races, rollback and replay with two connections.
-- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Verification evidence** — [HTTP, SQLite and restart evidence](testing-strategy.md#transactional-erp-inventory). Independent review and Technical Lead acceptance pending.
 - **Out of scope** — AEIH delivery processor.
 
 ### AEIH-009D — Verified snapshot reader

@@ -1,7 +1,8 @@
 using AEIH.MockErp.Api;
 using AEIH.MockErp.Api.Data;
+using AEIH.MockErp.Api.Http;
+using AEIH.MockErp.Api.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 if (!builder.Environment.IsDevelopment() || !string.IsNullOrEmpty(builder.Configuration["WEBSITE_INSTANCE_ID"]) ||
@@ -14,17 +15,10 @@ var path = Path.GetFullPath(builder.Configuration["Erp:DatabasePath"] ?? ".local
     builder.Environment.ContentRootPath);
 builder.Services.AddLocalErpAuthentication(builder.Configuration);
 builder.Services.AddDbContext<MockErpDbContext>(options => options.UseSqlite(ErpDatabase.ConnectionString(path)));
-builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, _, _) =>
-{
-    document.Components ??= new OpenApiComponents();
-    document.Components.SecuritySchemes = new Dictionary<string, IOpenApiSecurityScheme>
-    {
-        ["Bearer"] = new OpenApiSecurityScheme { Type = SecuritySchemeType.Http, Scheme = "bearer",
-            Description = "Local synthetic MVP backend credential only." }
-    };
-    document.Security = [new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", document)] = [] }];
-    return Task.CompletedTask;
-}));
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = BatchReader.MaxBytes);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<InventoryService>();
+builder.Services.AddScoped<InventoryQueries>();
 
 var app = builder.Build();
 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -48,7 +42,7 @@ app.UseExceptionHandler(errors => errors.Run(async context =>
 app.Use(async (context, next) =>
 {
     var supplied = context.Request.Headers["X-Correlation-ID"];
-    var valid = Guid.TryParseExact(supplied.ToString(), "D", out var id) && supplied.Count == 1;
+    var valid = RequestValidation.TryUuid(supplied.ToString(), out var id) && supplied.Count == 1;
     var correlationId = valid ? id : Guid.NewGuid();
     context.TraceIdentifier = correlationId.ToString("D");
     context.Response.Headers["X-Correlation-ID"] = context.TraceIdentifier;
@@ -59,12 +53,19 @@ app.Use(async (context, next) =>
             context.RequestAborted);
         return;
     }
-    await next(context);
+    await ApiError.HandleAsync(context, next, app.Logger);
 });
 app.UseAuthentication();
 app.UseAuthorization();
-app.MapOpenApi().RequireAuthorization();
-app.MapGet("/api/v1/health", () => new Health("ok"))
+app.MapGet("/openapi/v1.json", () => Results.Stream(
+    typeof(Program).Assembly.GetManifestResourceStream("MockErp.v1.json")!, "application/json"))
+    .RequireAuthorization();
+app.MapInventory();
+app.MapGet("/api/v1/health", (HttpContext context) =>
+{
+    RequestValidation.CheckGet(context);
+    return new Health("ok");
+})
     .WithName("getErpHealth").RequireAuthorization().Produces(400).Produces(401);
 await app.RunAsync();
 

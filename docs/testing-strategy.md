@@ -44,4 +44,29 @@ Run `dotnet run -- --address 127.0.0.1 --port 7006` from `src/AEIH.Functions` us
 
 Run `dotnet test tests/AEIH.MockErp.Tests` or the full solution. Tests use independent temporary SQLite files and actual migrations. Inspect `sqlite_schema`, `pragma_table_list`, foreign key actions and constraint errors. Check exact decimal conversion, a second connection during a receipt-first transaction, rollback, reopening, seed count and authentication claims. See [local startup](../README.md#run-the-mock-erp-locally) for HTTPS checks. No supplier HTTP calls, Azurite or Docker are needed for ERP-only tests.
 
-AEIH-009B evidence: the runnable pre-migration scaffold failed 37 tests. The first green run passed 42 including auth tests. Two additional strict datatype and cross-receipt tests brought the suite to 44. Two process starts against one disposable file retained two suppliers and one migration. Invalid credentials return 401, invalid correlation returns 400 and the runtime document lists only health. Database constraint tests simulate writes directly. There is no inventory submission endpoint yet.
+AEIH-009B evidence: the runnable pre-migration scaffold failed 37 tests. The first green run passed 42 including auth tests. Two additional strict datatype and cross-receipt tests brought the suite to 44. Two process starts against one disposable file retained two suppliers and one migration. Invalid credentials return 401 and invalid correlation returns 400. Database constraint tests exercise writes directly.
+
+## Transactional ERP inventory
+
+Run from the repository root with the local Blob emulator running for the separate Azurite project.
+
+```sh
+dotnet build AEIH.sln
+dotnet test AEIH.sln --no-build
+dotnet test tests/AEIH.Azurite.Tests
+dotnet test tests/AEIH.MockErp.Tests --filter 'FullyQualifiedName~InventoryHttpTests|FullyQualifiedName~InventoryOrderingTests'
+```
+
+[HTTP tests](../tests/AEIH.MockErp.Tests/InventoryHttpTests.cs) start ASP.NET Core hosts against temporary migrated SQLite files. [Ordering tests](../tests/AEIH.MockErp.Tests/InventoryOrderingTests.cs) compare effective values and observations one tick apart. The initial 26 HTTP cases compiled and failed with 404 before route registration. All 26 subsequently passed. An additional failing test exposed unknown query parameters accepted by health. Shared GET validation now rejects them.
+
+| Acceptance criteria | Verification |
+| --- | --- |
+| AC-01, AC-02 | Submit 30 then 50, restart the host and check quantity, retained fields, exact decimal text and receipt. |
+| AC-03, AC-04 | Compare the saved receipt after replay with a different trace header. Change one byte or reuse a partner sync under another delivery ID and expect 409. |
+| AC-05, AC-06 | Check stale skips, equal conflicts, newer equivalent observations, zero stock, malformed batches, duplicate keys, exact prices and bounds. |
+| AC-07, AC-08 | Abort an inventory update via a SQLite trigger and verify rollback. Race independent hosts and hold a write lock to exercise 503 and retry. |
+| AC-09, AC-10 | Check literal search, ordering, pagination, scoped totals, hidden details, missing credentials and read/write permissions. Compare required fields with embedded OpenAPI. |
+
+On 2026-12-18 the solution built with zero warnings or errors. All 162 application tests, 94 ERP tests and five separate Azurite tests passed with zero failures or skips. The ERP suite includes 44 foundation tests, 43 HTTP cases and seven ordering cases.
+
+A separate loopback HTTPS check used a disposable SQLite file and a temporary backend token. The client disabled certificate verification for this local check. OEM-A BRK-001/MEL changed from 30 to 50. Restart, replay and receipt lookup preserved the original receipt. A trailing space on the same request produced 409. OEM-B inserted 10,000 rows in one batch. Replay returned the same receipt and page 10,000 at size one returned quantity 10,000 in ascending quantity order. SQLite contained 10,001 inventory rows and three receipts. Integrity and foreign key checks passed. The captured host log contained neither the token nor the full OEM-A update body. This exercises direct ERP submission. The future outbound adapter's timeout budget still needs separate verification.

@@ -7,7 +7,7 @@ namespace AEIH.MockErp.Api.Data;
 public static class ErpDatabase
 {
     public static string ConnectionString(string path) =>
-        new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = true, Pooling = false }.ToString();
+        new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = true, Pooling = false, DefaultTimeout = 2 }.ToString();
 }
 
 public sealed class MockErpDbContext(DbContextOptions<MockErpDbContext> options) : DbContext(options)

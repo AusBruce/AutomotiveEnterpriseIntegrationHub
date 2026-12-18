@@ -1,6 +1,6 @@
 # Jira delivery backlog
 
-AEIH-001–008 cover the foundation and cloud work. See the [Sprint 2 backlog](sprint-2-backlog.md) for AEIH-009A–I, AEIH-010, AEIH-011A–G and AEIH-012. AEIH-009A is approved with amendments. AEIH-009B is the only authorised implementation. AEIH-013 reserves optional local containerisation.
+AEIH-001–008 cover the foundation and cloud work. See the [Sprint 2 backlog](sprint-2-backlog.md) for AEIH-009A–I, AEIH-010, AEIH-011A–G and AEIH-012. AEIH-009A is approved with amendments. AEIH-009B and AEIH-009C are in review. AEIH-009C provides the transactional ERP destination. AEIH-013 reserves optional local containerisation.
 
 The Sprint 1 checkpoint also includes AEIH-005-FIX-001 (local development authentication startup, completed) and AEIH-AUDIT-001 (technical audit, completed). The audit verified the local build, 162 application tests and five Azurite tests. Deployed controls remain outside that evidence.
 

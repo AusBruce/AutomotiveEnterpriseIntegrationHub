@@ -7,7 +7,7 @@
   <ItemGroup>
     <Content Update="appsettings.Development.json" CopyToOutputDirectory="Never" CopyToPublishDirectory="Never" />
     <Content Remove=".local/**" />
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+    <EmbeddedResource Include="../../docs/openapi/mock-erp-v1.json" LogicalName="MockErp.v1.json" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" PrivateAssets="all" />
   </ItemGroup>

@@ -10,7 +10,7 @@ Send one optional `X-Correlation-ID` UUID on GET. Generate one when absent. The 
 
 ## Resources
 
-AEIH-009B exposes only authenticated health and the generated runtime document at `/openapi/v1.json`. The checked-in contract also describes the five business operations planned for AEIH-009C. Require the configured permission and partner claims on those operations when implemented.
+AEIH-009C implements all six routes below. Authenticated GET `/openapi/v1.json` serves the checked-in ERP OpenAPI document embedded at build time. Rebuild after changing the specification. The five business operations require the configured permissions and supplier scope.
 
 | Method and path | Permission and input | 200 result |
 | --- | --- | --- |
