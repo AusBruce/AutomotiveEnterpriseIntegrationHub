@@ -1,11 +1,17 @@
 # Definition of Done
 
-Apply the relevant gates to each ticket and explain any inapplicable checks.
+## Submission to In Review
 
-- [ ] Each acceptance example demonstrated. No unapproved scope or outstanding blocking defect.
-- [ ] RED, GREEN and refactor evidence for behaviour changes. Required [build and test gates](git-workflow.md) pass. Record totals, environment and skipped or unavailable checks.
-- [ ] Review actual contracts, security, isolation, recovery, migration SQL and rollback where affected. No secrets or runtime artifacts in the diff.
-- [ ] Documentation, run instructions and ticket evidence reflect delivered behaviour. Deferred work and residual risks are linked.
-- [ ] Independent review complete, required changes resolved and Technical Lead acceptance recorded. A local green build alone is In review.
+- [ ] Demonstrate each acceptance criterion within scope. Resolve blocking defects and explain inapplicable checks.
+- [ ] Record RED, GREEN and refactor evidence for behaviour changes. Pass all applicable [verification gates](git-workflow.md#review-and-verification). Include commands, environment, actual totals, warnings and skips. Report failed or missing required checks as blockers.
+- [ ] Complete author self-review of the full diff, including security, contracts, isolation, recovery, migration and rollback impacts where applicable. Exclude secrets, local settings, build artifacts and database files.
+- [ ] Update documentation, run instructions, limitations and evidence. Follow [automatic submission](git-workflow.md#automatic-submission), link the single PR and revision, move the open ticket to **In Review** and stop.
 
-Record integration and release status separately. Approval to accept a ticket never implies permission to commit, push, merge or deploy.
+## Completion after review
+
+- [ ] A separate review of the submitted revision is recorded. An independent AI-assisted review is permitted. Author self-review cannot fulfil this gate.
+- [ ] Resolve blocking findings on the existing branch and PR. Rerun applicable checks and verify the revised submission.
+- [ ] Record human acceptance of the final reviewed revision.
+- [ ] Confirm the repository owner merged the accepted changes into `main`. Link the merged PR before marking the ticket **Done**.
+
+Only the owner merges. Automation must never approve, merge or enable auto-merge. Record release status separately. Azure provisioning and deployment require separate approval.
