@@ -52,6 +52,11 @@ public sealed class InventoryBlobStorage : IRawPayloadArchive, ICanonicalSnapsho
             return null;
         }
 
+        return VerifyArchive(stored, identity, attemptId);
+    }
+
+    private static ArchivedOemPayload VerifyArchive(BlobDownloadResult stored, IntegrationRunIdentity identity, Guid attemptId)
+    {
         var (checksum, observedAt) = VerifyArtifact(stored, identity, attemptId);
         string? contentType = null;
         if (stored.Details.Metadata.TryGetValue("source_content_type", out var encoded))
@@ -173,6 +178,29 @@ public sealed class InventoryBlobStorage : IRawPayloadArchive, ICanonicalSnapsho
         }
 
         return reference;
+    }
+
+    internal async Task<BinaryData> ReadCommittedArtifactsAsync(IntegrationRunIdentity identity,
+        RawPayloadReference raw, CanonicalSnapshotReference snapshot, CancellationToken token)
+    {
+        // Keep storage access errors distinct from corrupt evidence. Parse exactly the bytes we hash.
+        var archive = await InventoryBlobData.ReadAsync(GetArtifact(RawContainer, identity, raw.AttemptId), token)
+            .ConfigureAwait(false) ?? throw new InvalidSnapshotException();
+        var canonical = await InventoryBlobData.ReadAsync(GetArtifact(SnapshotContainer, identity, snapshot.AttemptId), token)
+            .ConfigureAwait(false) ?? throw new InvalidSnapshotException();
+        try
+        {
+            var verified = VerifyArtifact(canonical, identity, snapshot.AttemptId);
+            if (VerifyArchive(archive, identity, raw.AttemptId).Reference != raw ||
+                verified.Checksum != snapshot.Sha256 || verified.ObservedAt != snapshot.ObservedAtUtc ||
+                !canonical.Details.Metadata.TryGetValue("raw_sha256", out var link) || link != raw.Sha256)
+                throw new InvalidSnapshotException();
+        }
+        catch (IntegrationStorageException)
+        {
+            throw new InvalidSnapshotException();
+        }
+        return canonical.Content;
     }
 
     private BlobClient GetArtifact(string container, IntegrationRunIdentity identity, Guid attemptId) =>

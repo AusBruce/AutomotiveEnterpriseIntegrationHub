@@ -2,6 +2,14 @@
 
 AEIH-009A design for AEIH-009D–I. The [ingestion workflow](inventory-sync.md) remains independently replayable.
 
+## Verified snapshot reader
+
+AEIH-009D implements [IVerifiedSnapshotReader](../../src/AEIH.Core/Integration/IVerifiedSnapshotReader.cs) through [BlobVerifiedSnapshotReader](../../src/AEIH.Infrastructure/Storage/BlobVerifiedSnapshotReader.cs), registered by AddInventoryBlobStorage. Supply the original pinned IntegrationRunIdentity, including the hashed key. The reader derives the manifest path from partner and hash, downloads the persisted manifest again and compares its identity with the supplied pins. Callers cannot submit artifact paths or their own terminal result.
+
+Only a terminal 200 with consistent success status and counts qualifies. The raw archive and canonical document can belong to different recorded attempts after recovery. The reader verifies both against their references and metadata, including the source digest on the snapshot. It returns the original identity, references, counts and read-only accepted rows. An empty result is eligible for downstream no-items handling. The reader performs no discovery, writes, OEM requests or delivery.
+
+Treat InvalidSnapshotException as missing, provisional or inconsistent evidence. Defer an inaccessible store on IntegrationStorageException and propagate caller cancellation. Verification trusts the supplied identity and storage write permissions. SHA-256 detects mismatches but cannot authenticate coordinated replacement of the manifest and both artifacts. Preserve the pinned rules revision across configuration changes. Never recompute eligibility by rerunning current partner filters.
+
 ## Work discovery and ownership
 
 1. On local startup and periodic bounded scans, reconcile terminal ingestion manifests against `integration-deliveries/mock-erp/{partnerCode}/{syncId}.json`. Start with explicitly enrolled runs or a configured cutover instant based on original acceptance time. Do not silently publish historical test runs. Until configured, leave discovery disabled. Never publish from a Blob listing of provisional snapshots.

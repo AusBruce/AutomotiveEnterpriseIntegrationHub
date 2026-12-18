@@ -70,6 +70,7 @@ public static class InventoryBlobRegistration
         services.AddSingleton(provider => new InventoryBlobStorage(provider.GetRequiredService<BlobServiceClient>(), development));
         services.AddSingleton<IRawPayloadArchive>(provider => provider.GetRequiredService<InventoryBlobStorage>());
         services.AddSingleton<ICanonicalSnapshotStore>(provider => provider.GetRequiredService<InventoryBlobStorage>());
+        services.AddSingleton<IVerifiedSnapshotReader, BlobVerifiedSnapshotReader>();
         services.AddSingleton<IIntegrationRunStore, BlobIntegrationRunStore>();
         services.AddSingleton<InventorySyncService>();
         return services;

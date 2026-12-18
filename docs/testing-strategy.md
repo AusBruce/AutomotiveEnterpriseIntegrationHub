@@ -70,3 +70,13 @@ dotnet test tests/AEIH.MockErp.Tests --filter 'FullyQualifiedName~InventoryHttpT
 On 2026-12-18 the solution built with zero warnings or errors. All 162 application tests, 94 ERP tests and five separate Azurite tests passed with zero failures or skips. The ERP suite includes 44 foundation tests, 43 HTTP cases and seven ordering cases.
 
 A separate loopback HTTPS check used a disposable SQLite file and a temporary backend token. The client disabled certificate verification for this local check. OEM-A BRK-001/MEL changed from 30 to 50. Restart, replay and receipt lookup preserved the original receipt. A trailing space on the same request produced 409. OEM-B inserted 10,000 rows in one batch. Replay returned the same receipt and page 10,000 at size one returned quantity 10,000 in ascending quantity order. SQLite contained 10,001 inventory rows and three receipts. Integrity and foreign key checks passed. The captured host log contained neither the token nor the full OEM-A update body. This exercises direct ERP submission. The future outbound adapter's timeout budget still needs separate verification.
+
+## Verified snapshot reader
+
+Run `dotnet test tests/AEIH.Tests --filter FullyQualifiedName~SnapshotVerifierTests` and the complete [Azurite suite](#azurite-verification). Use only the local emulator. The tests tamper with unique synthetic runs, including deleting artifacts belonging to those test cases.
+
+AEIH-009D began with 28 failing unit cases and 21 failing Azurite cases. After the first green run a further test exposed acceptance of malformed raw content-type metadata. Sharing archive verification with ingestion recovery fixed it. Final verification passed 198 application tests (36 new reader cases), 94 Mock ERP tests and 27 separate Azurite tests (22 new cases), zero failures or skips. The solution built with zero warnings and errors.
+
+- [Unit cases](../tests/AEIH.Tests/Storage/SnapshotVerifierTests.cs) exercise identity, pinned revisions, attempt membership, precise timestamps and prices, invalid rows, duplicate keys, status and count consistency.
+- [Blob cases](../tests/AEIH.Azurite.Tests/VerifiedSnapshotTests.cs) check unchanged ETags, zero extra fetches, partial and empty results, cancellation, missing artifacts, altered bytes, references and metadata. Rehashed documents still fail schema, count, row and rejection validation.
+- [Recovery cases](../tests/AEIH.Azurite.Tests/InventoryBlobIntegrationTests.cs) reject a persisted snapshot before terminal commit, accept it after recovery and verify reuse across attempts with the original observation.

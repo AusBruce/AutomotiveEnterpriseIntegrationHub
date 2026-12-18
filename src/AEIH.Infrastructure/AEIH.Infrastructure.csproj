@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AEIH.Core\AEIH.Core.csproj" />
+    <InternalsVisibleTo Include="AEIH.Tests" />
   </ItemGroup>
 
   <ItemGroup>
