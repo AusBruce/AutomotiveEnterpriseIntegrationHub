@@ -13,8 +13,6 @@ internal sealed class BlobIntegrationRunStore(
 {
     private readonly TimeProvider _clock = clock;
     private readonly ILogger<BlobIntegrationRunStore> _logger = logger;
-    private static readonly TimeSpan LeaseDuration = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan RenewalInterval = TimeSpan.FromSeconds(20);
 
     public async Task<IntegrationRunClaim> AcquireAsync(IntegrationRun candidate, CancellationToken cancellationToken)
     {
@@ -41,7 +39,7 @@ internal sealed class BlobIntegrationRunStore(
         var lease = blob.GetBlobLeaseClient(Guid.NewGuid().ToString("D"));
         try
         {
-            await lease.AcquireAsync(LeaseDuration, new RequestConditions { IfMatch = current.ETag }, cancellationToken)
+            await lease.AcquireAsync(RenewableBlobLease.Duration, new RequestConditions { IfMatch = current.ETag }, cancellationToken)
                 .ConfigureAwait(false);
         }
         catch (RequestFailedException exception) when (exception.ErrorCode is
@@ -62,7 +60,7 @@ internal sealed class BlobIntegrationRunStore(
             var owned = await ReadRequiredRunAsync(blob, identity, cancellationToken).ConfigureAwait(false);
             if (CheckRecordedOutcome(owned.Run, candidate) is { } finished)
             {
-                await ReleaseAsync(lease, owned.Run.Identity).ConfigureAwait(false);
+                await RenewableBlobLease.ReleaseAsync(lease, owned.Run.Identity, _logger).ConfigureAwait(false);
                 return finished;
             }
 
@@ -71,7 +69,7 @@ internal sealed class BlobIntegrationRunStore(
         }
         catch
         {
-            await ReleaseAsync(lease, current.Run.Identity).ConfigureAwait(false);
+            await RenewableBlobLease.ReleaseAsync(lease, current.Run.Identity, _logger).ConfigureAwait(false);
             throw;
         }
     }
@@ -148,47 +146,23 @@ internal sealed class BlobIntegrationRunStore(
             run.Snapshot is { } completed && completed.Counts == result.Counts;
     }
 
-    private async Task ReleaseAsync(BlobLeaseClient lease, IntegrationRunIdentity identity)
-    {
-        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        try
-        {
-            await lease.ReleaseAsync(cancellationToken: deadline.Token).ConfigureAwait(false);
-        }
-        catch (RequestFailedException exception) when (exception.Status is 409 or 412)
-        {
-            // The lease has expired or another worker owns it.
-        }
-        catch (Exception exception) when (InventoryBlobData.IsStorageFailure(exception, CancellationToken.None))
-        {
-            _logger.LogWarning("Could not confirm lease release for {PartnerCode} sync {SyncId}. The lease can expire.",
-                identity.PartnerCode, identity.SyncId);
-        }
-    }
-
     private sealed record StoredRun(IntegrationRun Run, ETag ETag);
 
     private sealed class RunLease : IIntegrationRunLease
     {
-        private readonly BlobIntegrationRunStore _store;
         private readonly BlobClient _blob;
-        private readonly BlobLeaseClient _lease;
-        private readonly CancellationTokenSource _stop = new();
-        private readonly CancellationTokenSource _lost = new();
-        private readonly Task _renewal;
+        private readonly RenewableBlobLease _lease;
         private StoredRun _current;
 
         public RunLease(BlobIntegrationRunStore store, BlobClient blob, BlobLeaseClient lease, StoredRun current)
         {
-            _store = store;
             _blob = blob;
-            _lease = lease;
             _current = current;
-            _renewal = RenewAsync();
+            _lease = new(lease, current.Run.Identity, store._clock, store._logger);
         }
 
         public IntegrationRun Run => _current.Run;
-        public CancellationToken Lost => _lost.Token;
+        public CancellationToken Lost => _lease.Lost;
 
         public async Task SaveAsync(IntegrationRun run, CancellationToken cancellationToken)
         {
@@ -220,44 +194,6 @@ internal sealed class BlobIntegrationRunStore(
             }
         }
 
-        public async ValueTask DisposeAsync()
-        {
-            _stop.Cancel();
-            try
-            {
-                await _renewal.ConfigureAwait(false);
-            }
-            finally
-            {
-                await _store.ReleaseAsync(_lease, Run.Identity).ConfigureAwait(false);
-                _lost.Dispose();
-                _stop.Dispose();
-            }
-        }
-
-        private async Task RenewAsync()
-        {
-            using var timer = new PeriodicTimer(RenewalInterval, _store._clock);
-            try
-            {
-                while (await timer.WaitForNextTickAsync(_stop.Token).ConfigureAwait(false))
-                {
-                    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
-                    deadline.CancelAfter(TimeSpan.FromSeconds(10));
-                    await _lease.RenewAsync(cancellationToken: deadline.Token).ConfigureAwait(false);
-                }
-            }
-            catch (OperationCanceledException) when (_stop.IsCancellationRequested)
-            {
-                // Normal lease disposal.
-            }
-            catch (Exception exception) when (InventoryBlobData.IsStorageFailure(exception, CancellationToken.None))
-            {
-                var identity = Run.Identity;
-                _store._logger.LogWarning("Could not renew the lease for {PartnerCode} sync {SyncId}. Processing will stop.",
-                    identity.PartnerCode, identity.SyncId);
-                _lost.Cancel();
-            }
-        }
+        public ValueTask DisposeAsync() => _lease.DisposeAsync();
     }
 }

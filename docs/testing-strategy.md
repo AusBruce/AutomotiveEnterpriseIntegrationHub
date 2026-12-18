@@ -97,3 +97,19 @@ Run `dotnet test tests/AEIH.Tests --filter FullyQualifiedName~ErpDestinationTest
 The corrected RED run had 66 failing cases. After the first green pass, three additional failures exposed lost conflict detail and a discarded large retry delay. Final regression passed 270 application, 94 Mock ERP and 27 separate Azurite tests with no skips. The solution built without warnings or errors.
 
 A temporary local smoke harness used two partial synthetic ingestion runs, the verified reader and a disposable ERP SQLite file. The default client correctly refused an untrusted localhost certificate. With the exact public development certificate pinned in the harness only, POST, GET and replay confirmed both batches. SQLite held one row at 50 after 30 and two receipts. Foreign keys passed. The adapter retains standard TLS validation. This smoke exercise did not run a durable processor.
+
+## Durable ERP processor
+
+For [issue #7](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/7), run `dotnet build AEIH.sln`, `dotnet test AEIH.sln` and the separate [Azurite command](#azurite-verification). The [processor tests](../tests/AEIH.Tests/Erp/DeliveryProcessorTests.cs) use a fixed clock. The [worker tests](../tests/AEIH.Tests/Erp/DeliveryWorkerTests.cs) check host configuration and scopes. The [storage cases](../tests/AEIH.Azurite.Tests/DeliveryTests.cs) use isolated container prefixes, real leases, a controlled destination and synthetic feeds. Detailed output includes delivery IDs and hashes. See [local operation and rollback](workflows/erp-delivery.md#local-durable-processor).
+
+| AC / TC | Reproducible checks |
+| --- | --- |
+| 01, 04 | Disabled discovery makes zero requests. Inclusive acceptance cutover and explicit enrollment exclude historical, provisional and failed runs. Interrupt creation after commit, page from restart and compare identity, manifest ETag and fetch count. |
+| 02, 05 | Race independent clients. Inspect a single record and ID, one lease, a rejected stale ETag and the next owner's reread. |
+| 03, 07 | Compare accepted rows for 4/2/1/1 counts. Inspect private bytes, SHA-256, observation and checkpoint before submission. Verify empty runs have no receipt. Preserve incomplete attempt evidence. |
+| 06, 10 | Cancel preparation, break a lease, trigger failed renewal, reject stale completion and interrupt status storage. Repeat recovery with one POST and unchanged ID. |
+| 08 | Fail checkpoint persistence after upload. Compare the reused bytes and ETag. Block altered or inaccessible bodies. |
+| 09 | Exercise mapping failure, valid and inconsistent receipts, permanent refusal, rate limit and uncertain outcome. Check persisted attempts, counts and no automatic retry or lookup. |
+| 11 | Inject list, read and create failures. Check bounded scans, cancellation, scope isolation and safe logs. |
+
+On 2026-12-18, macOS 26 arm64, .NET SDK 10.0.405 and Azurite 3.38.0, the build had zero warnings or errors. All 283 application, 94 mock ERP and 42 Azurite tests passed with zero skips. Tests first exposed missing processor, storage and worker types. Provider tests then caught an empty final continuation token and a conditional create racing a lease. A further failing case caught incomplete in-progress evidence being overwritten. Regression includes 13 new application and 15 new storage cases. No live ERP, OEM or cloud service is required for these cases.

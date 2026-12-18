@@ -20,7 +20,22 @@ AEIH-009E adds the [Core port](../../src/AEIH.Core/Integration/IErpDestination.c
 - Pass the prepared descriptor to `SubmitAsync` or `LookupAsync`. Each invocation makes one application attempt with the earlier of caller cancellation and five seconds, including response reads. For logs, each call represents a single attempt. Caller cancellation propagates. Treat cancellation after a possible send as uncertain.
 - Only a matching completed receipt confirms evaluation. Parsed JSON responses are capped at 64 KiB, including streams without a declared size. A malformed confirmation returns `invalid_confirmation`. A lookup 404 returns `receipt_absent` with unknown outcome. Preserve uncertainty on lookup denial or unavailability. A definitive POST refusal retains HTTP status and safe classification. Only recognised, correlated conflict codes are surfaced from a 409 body. For 429 and 503, unsigned delay seconds saturate at the maximum signed 32-bit integer. No automatic retries occur.
 
-Submission and lookup can reuse the same in-memory descriptor. Cross-process recovery, checkpointing and retry scheduling remain separate work. The following workflow describes the planned processor.
+## Local durable processor
+
+AEIH-009F adds an opt-in [Functions worker](../../src/AEIH.Functions/DeliveryWorker.cs). Leave it disabled for normal ingestion. No ERP configuration is required then. For a synthetic local exercise, start [Azurite](../testing-strategy.md#azurite-verification), the [mock ERP](../../README.md#run-the-mock-erp-locally) and the [Development host](../../README.md#run-the-http-api-locally). Use the private destination settings above. Configure the following in the local Functions environment and restart the host.
+
+| Setting | Value |
+| --- | --- |
+| `Storage__ConnectionString` | `UseDevelopmentStorage=true`. Hosted Azure environments are excluded. |
+| `ErpDelivery__Enabled` | `true` to enable. Omission or `false` disables the worker. |
+| `ErpDelivery__SyncIds` | Comma-separated nonzero sync UUIDs from known synthetic terminal runs, with hyphens. |
+| `ErpDelivery__CutoverUtc` | An explicit UTC instant ending in Z, e.g. `2030-01-01T00:00:00Z`. Choose the actual boundary deliberately. All qualifying runs accepted at or after this time are enrolled. |
+
+Supply at least one selection setting. Setting both takes their union. For the smallest exercise, enroll just one sync and omit the cutover. Invalid enabled settings fail startup. A scan starts immediately and then 30 seconds after each page. It examines up to 25 manifests per page, one work item per scope, sequentially. The continuation is in memory and wraps at the last page. A restart begins at the first page. Large histories increase discovery latency. Storage faults defer work to a later scan. Keep eligibility configured through recovery.
+
+Inspect private Azurite container `integration-deliveries`. The record contains the original identity, canonical reference including counts and observation, mapping revision `mock-erp-v1`, state and attempt evidence. Compare the SHA-256 of `bodies/{deliveryId}.json` to `body.sha256` and a completed receipt’s payload hash. The processor verifies exact byte equality with the pinned mapping before reusing an orphaned body. It checkpoints the reference and first attempt in one conditional write. A crash from that point forward can produce uncertainty even if no bytes left the process. A takeover preserves the attempt and marks it uncertain. Corrupt evidence requires investigation. Never edit or delete records to trigger a resend.
+
+**Rollback** Disable the worker and restart, or restore the prior host with delivery disabled. Preserve the private container, source evidence and ERP receipts. Check that repeated sync requests still replay the original result and delivery attempts stop advancing. Disabling the worker cannot reverse an ERP commit. No schema migration or public API change is required.
 
 ## Work discovery and ownership
 
@@ -31,6 +46,8 @@ Submission and lookup can reuse the same in-memory descriptor. Cross-process rec
 5. Under ownership, map only verified accepted items. Save the exact immutable UTF-8 body privately, conditional on creation, and checkpoint its reference and SHA-256 before the first POST. Verify and reuse an existing artifact after an uncertain write. Never send uncheckpointed bytes. Record attempt number, start time, next eligibility, safe failure classification and receipt when confirmed. Do not log the body, keys or credentials.
 
 ## State transitions
+
+The [processor](../../src/AEIH.Core/Integration/DeliveryProcessor.cs) performs at most one submission. For a transient refusal the recorded eligibility is the response time plus the adapter’s retry hint, or the response time without a hint. This is evidence only. Automatic retries, receipt lookup and backoff in the design below belong to AEIH-009G. Repeated scans skip settled, refused and uncertain records.
 
 | Current event | Durable action |
 | --- | --- |

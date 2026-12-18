@@ -42,7 +42,7 @@ internal static class InventoryBlobData
             }, cancellationToken).ConfigureAwait(false);
             return response.Value.ETag;
         }
-        catch (RequestFailedException exception) when (exception.ErrorCode is "BlobAlreadyExists" or "ConditionNotMet")
+        catch (RequestFailedException exception) when (exception.ErrorCode is "BlobAlreadyExists" or "ConditionNotMet" or "LeaseIdMissing")
         {
             return null;
         }

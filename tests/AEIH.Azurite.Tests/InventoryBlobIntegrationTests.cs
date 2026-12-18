@@ -221,7 +221,7 @@ public partial class InventoryBlobIntegrationTests(ITestOutputHelper output)
         output.WriteLine($"Recovered canonical-snapshots/{canonical.Name} without refetching or transforming.");
     }
 
-    private static async Task<ServiceProvider> OpenStorageAsync(StubHandler handler)
+    private static async Task<ServiceProvider> OpenStorageAsync(StubHandler handler, BlobServiceClient? isolated = null)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -234,6 +234,7 @@ public partial class InventoryBlobIntegrationTests(ITestOutputHelper output)
         services.AddOemInventoryAdapters(configuration.GetSection("Oem"));
         services.AddHttpClient("oem-a").ConfigurePrimaryHttpMessageHandler(() => handler);
         services.AddInventoryBlobStorage(configuration.GetSection("Storage"));
+        if (isolated != null) services.AddSingleton(isolated);
         var provider = services.BuildServiceProvider();
         await provider.GetRequiredService<InventoryBlobStorage>().InitializeDevelopmentStorageAsync(CancellationToken.None);
         return provider;
