@@ -130,3 +130,12 @@ For [issue #8](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/is
 | 10 | While the ERP circuit defers a second delivery, a named OEM client still fetches successfully. Check cooldown, safe logs and request counts. |
 
 On 2026-12-18, macOS 26 arm64, .NET SDK 10.0.405 and Azurite 3.38.0, the build had zero warnings or errors. All 319 application, 95 mock ERP and 48 storage tests passed without skips. The initial red run had 10 missing reconciliation behaviors. Later failing cases exposed premature handling of a throttled replay and missing eligibility on legacy uncertain responses. Two additional failures distinguished an interrupted response after 200 headers from an invalid receipt. Regression passed after the fixes.
+
+### Permanent replay refusal regression
+
+For the [PR #26](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/26) review finding, run `dotnet test AEIH.sln --filter FullyQualifiedName~PermanentReplayRefusal` and the separate [Azurite suite](#azurite-verification). Before the correction, all eight HTTP cases and one storage case returned failed_permanent. The new [decision](workflows/erp-delivery.md#state-transitions) applies when the original POST is still uncertain.
+
+- TC-04 / TC-06 cover a lost acknowledgement, GET 404 and the same frozen POST refused with 400, 401, 403, 404, 409, 413, 415 or 422. Each preserves the original ID, bytes and safe refusal evidence. The record remains confirmation_unknown with quarantine enabled, no receipt and no next eligible time. The existing first-POST refusal cases still end in failed_permanent.
+- The Azurite case defers after a 503, restarts, observes GET 404 and replay 422, then scans again one hour later. The stored record remains unchanged with two POSTs, one GET and one OEM fetch.
+
+The corrected branch passed the solution build with zero warnings and errors on macOS arm64, .NET SDK 10.0.405 and Azurite 3.38.0. The full runs passed 327 application, 95 mock ERP and 49 storage tests, zero failures or skips. The correction does not reclassify previously persisted terminal records. Investigate historical refusals with possible earlier sends using the original ERP receipt evidence.

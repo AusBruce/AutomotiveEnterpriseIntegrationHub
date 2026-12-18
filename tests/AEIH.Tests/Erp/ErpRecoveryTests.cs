@@ -196,6 +196,40 @@ public sealed partial class ErpDestinationTests
         Assert.DoesNotContain("private-sku", string.Join(" ", _log.Invocations.Select(x => x.Arguments[2])));
     }
 
+    [Theory]
+    [InlineData(400, "invalid_request")]
+    [InlineData(401, "unauthorized")]
+    [InlineData(403, "forbidden")]
+    [InlineData(404, "supplier_not_found")]
+    [InlineData(409, "write_refused")]
+    [InlineData(413, "payload_too_large")]
+    [InlineData(415, "unsupported_media_type")]
+    [InlineData(422, "validation_failed")]
+    public async Task TC04_TC06_PermanentReplayRefusalQuarantinesUnconfirmedOriginal(int status, string code)
+    {
+        var snapshot = Snapshot(Row("A"), Row("B"));
+        var processor = Processor(snapshot);
+        Script(() => throw new HttpRequestException("lost acknowledgement"),
+            () => Reply("{}", 404), () => Reply("{}", status));
+
+        await processor.ProcessAsync(snapshot.Identity, default);
+
+        var record = _history[^1];
+        Assert.Equal(DeliveryState.ConfirmationUnknown, record.State);
+        Assert.True(record.Quarantined);
+        Assert.False(record.AutoEnabled);
+        Assert.Null(record.NextEligibleAtUtc);
+        Assert.Null(record.Receipt);
+        Assert.Equal(status, record.StatusCode);
+        Assert.Equal(code, record.Code);
+        Assert.Equal(_id, record.DeliveryId);
+        Assert.Equal(_history[1].Body, record.Body);
+        Assert.Equal(_bodies[0], _bodies[1]);
+        _time.Advance(3600);
+        await processor.ProcessAsync(snapshot.Identity, default);
+        Assert.Equal(["POST", "GET", "POST"], _methods);
+    }
+
     [Fact]
     public async Task TC04_ThrottledReplayDoesNotDisproveAnEarlierCommit()
     {

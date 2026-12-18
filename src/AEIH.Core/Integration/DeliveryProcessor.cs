@@ -155,13 +155,15 @@ public sealed class DeliveryProcessor(IVerifiedSnapshotReader reader, IDeliveryS
         var confirmed = result.Outcome == ErpOutcome.Confirmed && result.StatusCode == 200 &&
             result.Receipt?.Matches(batch) == true;
         // A transport failure after 200 headers is not evidence of a conflicting receipt.
-        var quarantine = attempt.IsLookup && result.StatusCode == 200 && !confirmed &&
+        var invalidReceipt = attempt.IsLookup && result.StatusCode == 200 && !confirmed &&
             (result.Outcome == ErpOutcome.Confirmed || result.Code == "invalid_confirmation");
+        // GET 404 can race the original commit. A definitive refusal settles only the replay.
+        var refusedReplay = uncertain && !attempt.IsLookup && result.Outcome == ErpOutcome.PermanentRefusal;
+        var quarantine = invalidReceipt || refusedReplay;
         var state = result.Outcome switch
         {
             _ when confirmed => DeliveryState.Delivered,
-            ErpOutcome.PermanentRefusal when !attempt.IsLookup => DeliveryState.FailedPermanent,
-            // A refusal of a replay after GET 404 says nothing about the original in-flight commit.
+            ErpOutcome.PermanentRefusal when !attempt.IsLookup && !uncertain => DeliveryState.FailedPermanent,
             ErpOutcome.TransientRefusal when !attempt.IsLookup && !uncertain => DeliveryState.RetryPending,
             _ => DeliveryState.ConfirmationUnknown
         };
@@ -169,7 +171,7 @@ public sealed class DeliveryProcessor(IVerifiedSnapshotReader reader, IDeliveryS
         return attempt with
         {
             State = state, Quarantined = quarantine, AutoEnabled = recoverable && attempt.AutoEnabled,
-            Code = quarantine ? "receipt_mismatch" : !confirmed && result.Outcome == ErpOutcome.Confirmed
+            Code = invalidReceipt ? "receipt_mismatch" : !confirmed && result.Outcome == ErpOutcome.Confirmed
                 ? "invalid_confirmation" : result.Code,
             StatusCode = result.StatusCode, RetryAfterSeconds = result.RetryAfterSeconds,
             NextEligibleAtUtc = recoverable ? _policy.Next(attempt.Attempt, result.RetryAfterSeconds) : null,

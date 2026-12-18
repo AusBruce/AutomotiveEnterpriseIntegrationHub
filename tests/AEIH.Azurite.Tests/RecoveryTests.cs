@@ -13,6 +13,55 @@ public partial class InventoryBlobIntegrationTests
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
+    [Fact]
+    public async Task TC04_TC06_PermanentReplayRefusalSurvivesRestartWithoutFurtherCalls()
+    {
+        var client = Client();
+        var handler = new StubHandler(Feed);
+        using var provider = await OpenStorageAsync(handler, client);
+        var run = await CommitAsync(provider);
+        var blob = RecordBlob(client, run.Identity.SyncId);
+        var clock = new RecoveryClock();
+        var policy = new ErpRecoveryPolicy(clock, () => 0, (delay, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            clock.Now += delay;
+            return Task.CompletedTask;
+        });
+        var spy = new Spy
+        {
+            Status = 503,
+            Lookup = (_, _) => Task.FromResult(new ErpResult(ErpOutcome.ConfirmationUnknown, "receipt_absent", 404))
+        };
+        DeliveryProcessor Restart() => new(provider.GetRequiredService<IVerifiedSnapshotReader>(),
+            Store(Client(), clock), spy, clock, policy);
+        await Restart().ProcessAsync(run.Identity, default);
+        var initial = await RecordAsync(blob);
+        Assert.Equal(DeliveryState.ConfirmationUnknown, initial.State);
+
+        clock.Now = clock.Now.AddMinutes(2);
+        spy.Status = 422;
+        await Restart().ProcessAsync(run.Identity, default);
+        var refused = await RecordAsync(blob);
+        Assert.Equal(DeliveryState.ConfirmationUnknown, refused.State);
+        Assert.True(refused.Quarantined);
+        Assert.False(refused.AutoEnabled);
+        Assert.Equal(422, refused.StatusCode);
+        Assert.Equal("validation_failed", refused.Code);
+        Assert.Equal(initial.Body, refused.Body);
+        Assert.Equal(initial.DeliveryId, refused.DeliveryId);
+        Assert.Equal(3, refused.Attempt);
+        Assert.Equal(2, refused.PostAttempts);
+        Assert.Null(refused.Receipt);
+
+        clock.Now = clock.Now.AddHours(1);
+        await Restart().ProcessAsync(run.Identity, default);
+        Assert.Equal(refused, await RecordAsync(blob));
+        Assert.Equal(1, spy.Lookups);
+        Assert.Equal(2, spy.Posts);
+        Assert.Equal(1, handler.Requests);
+    }
+
     [Theory]
     [InlineData("tamper")]
     [InlineData("missing")]
