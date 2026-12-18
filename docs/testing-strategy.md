@@ -109,7 +109,24 @@ For [issue #7](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/is
 | 03, 07 | Compare accepted rows for 4/2/1/1 counts. Inspect private bytes, SHA-256, observation and checkpoint before submission. Verify empty runs have no receipt. Preserve incomplete attempt evidence. |
 | 06, 10 | Cancel preparation, break a lease, trigger failed renewal, reject stale completion and interrupt status storage. Repeat recovery with one POST and unchanged ID. |
 | 08 | Fail checkpoint persistence after upload. Compare the reused bytes and ETag. Block altered or inaccessible bodies. |
-| 09 | Exercise mapping failure, valid and inconsistent receipts, permanent refusal, rate limit and uncertain outcome. Check persisted attempts, counts and no automatic retry or lookup. |
+| 09 | Exercise mapping failure, valid and inconsistent receipts, permanent refusal, rate limit and uncertain outcome. Check persisted attempts, counts and no early retry or lookup. See the recovery tests below for eligible retries. |
 | 11 | Inject list, read and create failures. Check bounded scans, cancellation, scope isolation and safe logs. |
 
 On 2026-12-18, macOS 26 arm64, .NET SDK 10.0.405 and Azurite 3.38.0, the build had zero warnings or errors. All 283 application, 94 mock ERP and 42 Azurite tests passed with zero skips. Tests first exposed missing processor, storage and worker types. Provider tests then caught an empty final continuation token and a conditional create racing a lease. A further failing case caught incomplete in-progress evidence being overwritten. Regression includes 13 new application and 15 new storage cases. No live ERP, OEM or cloud service is required for these cases.
+
+## ERP recovery
+
+For [issue #8](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/8) run `dotnet build AEIH.sln`, `dotnet test AEIH.sln` and the separate [Azurite suite](#azurite-verification). The [adapter and processor cases](../tests/AEIH.Tests/Erp/ErpRecoveryTests.cs) script HTTP responses, UTC, monotonic time, jitter and waits. [Storage tests](../tests/AEIH.Azurite.Tests/RecoveryTests.cs) use independent Azurite clients. The [commit fault test](../tests/AEIH.MockErp.Tests/DeliveryRecoveryTests.cs) uses the real adapter and an in-process ERP server with disposable SQLite and a simulated delivery store. See [recovery and rollback](workflows/erp-delivery.md#bounded-recovery-policy).
+
+| AC / TC | Observable result |
+| --- | --- |
+| 01 | Discard successful POST response after commit. One GET confirms the same ID and hash. SQLite contains one receipt and quantity 50. |
+| 02 | Delta and HTTP date honored. Invalid and missing hints use backoff. Long waits defer across scans without early HTTP. |
+| 03, 04 | Timeout, disconnect, 503 and malformed success persist uncertainty before lookup. A 404 permits identical replay. Throttled replay still requires lookup next cycle. |
+| 05, 06 | Lookup denial or outage never resends. Wrong sync or hash quarantines. All eight definitive refusal codes, missing and modified bodies stop writes. |
+| 07 | Check the five-second deadline, 15-second cycle, three attempts including GET and three cycles. Resume legacy evidence with its first attempt counted. |
+| 08 | Shutdown during HTTP or delay, lease break during backoff and a late successful response cannot cause inline replay or stale writes. |
+| 09 | Check authorized grant, actor and action evidence, concurrency, expected attempt, exhausted state, terminal and quarantine exclusions. |
+| 10 | While the ERP circuit defers a second delivery, a named OEM client still fetches successfully. Check cooldown, safe logs and request counts. |
+
+On 2026-12-18, macOS 26 arm64, .NET SDK 10.0.405 and Azurite 3.38.0, the build had zero warnings or errors. All 319 application, 95 mock ERP and 48 storage tests passed without skips. The initial red run had 10 missing reconciliation behaviors. Later failing cases exposed premature handling of a throttled replay and missing eligibility on legacy uncertain responses. Two additional failures distinguished an interrupted response after 200 headers from an invalid receipt. Regression passed after the fixes.

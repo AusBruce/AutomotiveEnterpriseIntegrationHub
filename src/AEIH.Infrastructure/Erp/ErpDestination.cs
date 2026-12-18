@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using System.Net.Http.Headers;
 using AEIH.Core.Integration;
@@ -6,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace AEIH.Infrastructure.Erp;
 
 internal sealed class ErpDestination(IHttpClientFactory clients, Uri origin, string credential,
-    ILogger<IErpDestination> logger) : IErpDestination
+    ILogger<IErpDestination> logger, TimeProvider clock) : IErpDestination
 {
     public IFrozenErpBatch Prepare(VerifiedInventorySnapshot snapshot, Guid deliveryId) =>
         new FrozenErpBatch(snapshot, deliveryId);
@@ -88,14 +89,20 @@ internal sealed class ErpDestination(IHttpClientFactory clients, Uri origin, str
                 outcome.StatusCode, outcome.Outcome, outcome.Code, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
     }
 
-    private static ErpResult Classify(HttpResponseMessage response, bool post)
+    private ErpResult Classify(HttpResponseMessage response, bool post)
     {
-        // The ERP contract allows only nonnegative whole seconds. Saturate instead of wrapping.
+        // The ERP emits seconds. Accept HTTP dates from intermediaries without rounding down.
         var status = (int)response.StatusCode;
         int? delay = null;
         if (status is 429 or 503 && response.Headers.NonValidated.TryGetValues("Retry-After", out var values) &&
-            values.Count == 1 && values.First() is { Length: > 0 } seconds && seconds.All(char.IsAsciiDigit))
-            delay = int.TryParse(seconds, out var parsed) ? parsed : int.MaxValue;
+            values.Count == 1 && values.First() is { Length: > 0 } value)
+        {
+            if (value.All(char.IsAsciiDigit))
+                delay = int.TryParse(value, out var parsed) ? parsed : int.MaxValue;
+            else if (DateTimeOffset.TryParseExact(value, "r", CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal, out var date))
+                delay = (int)Math.Clamp(Math.Ceiling((date - clock.GetUtcNow()).TotalSeconds), 0, int.MaxValue);
+        }
         if (!post)
             return new(ErpOutcome.ConfirmationUnknown, status == 404 ? "receipt_absent" : "lookup_unavailable", status, delay);
         return status switch

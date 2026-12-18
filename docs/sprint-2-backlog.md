@@ -102,7 +102,7 @@ As an operator, I want to resume interrupted deliveries so I can retain confirme
 
 ### AEIH-009G — ERP recovery
 
-Story · P0 · 8 points · Not started · Depends on 009F.
+Story · P0 · 8 points · In Review · Depends on 009F.
 
 As an operator, I want to reconcile uncertain writes so I can prevent duplicate ERP effects.
 
@@ -110,7 +110,7 @@ As an operator, I want to reconcile uncertain writes so I can prevent duplicate 
 - **Technical requirements** — One bounded retry owner and lookup by stable delivery UUID.
 - **Acceptance criteria** — Verify bounded attempts, Retry-After, uncertain commit reconciliation, exhausted budgets, permanent refusal and safe recovery after outage.
 - **Done** — Exercise retry exhaustion and late responses.
-- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Verification evidence** — [Recovery checks](testing-strategy.md#erp-recovery) and [issue #8](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/8). Separate review and owner acceptance pending.
 - **Out of scope** — Operator UI.
 
 ### AEIH-009H — Backend acceptance

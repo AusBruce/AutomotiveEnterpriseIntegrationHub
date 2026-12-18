@@ -13,7 +13,7 @@ using Moq;
 
 namespace AEIH.Tests.Erp;
 
-public sealed class ErpDestinationTests : IDisposable
+public sealed partial class ErpDestinationTests : IDisposable
 {
     private const string Origin = "https://localhost:7101";
     private readonly string _token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
@@ -27,6 +27,7 @@ public sealed class ErpDestinationTests : IDisposable
     public ErpDestinationTests()
     {
         var services = new ServiceCollection();
+        services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton(_log.Object);
         services.AddErpDestination(Config(Origin, _token)).ConfigurePrimaryHttpMessageHandler(() => _stub);
         _provider = services.BuildServiceProvider();
