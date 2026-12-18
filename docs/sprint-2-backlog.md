@@ -58,7 +58,7 @@ As a supplier operator, I want to apply an absolute batch and query its receipt 
 - **Technical requirements** — Five v1 routes, supplier permissions, exact display text and atomic receipt-first writes.
 - **Acceptance criteria** — Given earlier stock 30, when an authorised batch reports 50, then GET after restart shows one row at 50. Implement the five business routes. Test stale and conflicting equal updates, zero, absent price, exact prices, case, concurrent replay and atomic rollback without changing on-hand stock.
 - **Done** — Test races, rollback and replay with two connections.
-- **Verification evidence** — [HTTP, SQLite and restart evidence](testing-strategy.md#transactional-erp-inventory). Independent review and Technical Lead acceptance pending.
+- **Verification evidence** — Reverified revision `0f4f36c` against AC-01 through AC-10. The build had zero warnings and errors. All 256 solution tests and five separate Azurite tests passed with no skips. See [HTTP, SQLite and restart evidence](testing-strategy.md#transactional-erp-inventory). Independent review and Technical Lead acceptance pending.
 - **Out of scope** — AEIH delivery processor.
 
 ### AEIH-009D — Verified snapshot reader
