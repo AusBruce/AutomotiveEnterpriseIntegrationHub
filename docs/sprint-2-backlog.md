@@ -1,41 +1,278 @@
-# Sprint 2 — End-to-End ERP Integration and Inventory Dashboard
+# Sprint 2 — End-to-end ERP integration and inventory dashboard
 
-[Foundation backlog](backlog.md) retains AEIH-001–008. **AEIH-009A is in Technical Lead review.** All other entries below are planned, unstarted and outside this ticket. Dependency cells abbreviate the AEIH prefix. The local MVP uses synthetic data and Azurite. Keep cloud rollout paused and Service Bus out of scope.
+[Foundation backlog](backlog.md) preserves AEIH-001–008. Apply the shared [Ready](definition-of-ready.md) and [Done](definition-of-done.md) checklists plus the ticket-specific conditions below. Each story's “so I can” clause gives the business value. Priorities are proposed (P0 critical path, P1 supporting, P2 independent). Dependency IDs share the AEIH prefix. No cloud deployment or Service Bus.
+
+## Scope and estimates
+
+[Relative estimation](agile-development.md) applies. The supplied baseline is **102 points** across 19 tickets including optional Docker. Excluding Docker yields 97. Neither total establishes velocity or a sprint commitment.
+
+| Epic or group | Tickets and points | Total |
+| --- | --- | ---: |
+| AEIH-009 ERP | 009A 5, 009B 8, 009C 8, 009D 5, 009E 5, 009F 8, 009G 8, 009H 5, 009I 8 | 60 |
+| Engineering maintenance | 010 3 | 3 |
+| AEIH-011 dashboard | 011A 3, 011B 5, 011C 5, 011D 3, 011E 5, 011F 5, 011G 3 | 29 |
+| Optional local infrastructure | 013 5 | 5 |
+| Acceptance | 012 5 | 5 |
+
+**Refinement recommendations.** Split AEIH-009C (five routes plus write races) and AEIH-009I (history, authorisation, settings, inspection and recovery) into reviewable increments. If retained whole, propose 13 each. Consider 8 each for 009H (multi-host fault injection), 013 (three image builds and persistent networking) and 012 (browser recovery plus release evidence). This would total 121 if adopted. Keep other estimates for now. Revisit 010 if coverage and host setup expand. No new child IDs are assigned.
+
+## Dependencies and evidence
+
+AEIH-009B needs the approved [schema](erp-database-design.md), EF Core 10 provider and design tools, ignored writable path, local HTTPS certificate and synthetic credentials. See [startup](../README.md#run-the-mock-erp-locally). It requires neither Azure nor Docker. AEIH-013 is independent of the native release gate. Pending evidence below is a collection plan.
 
 ## AEIH-009 — End-to-end ERP integration
 
-| Ticket | Depends on | Acceptance evidence |
-| --- | --- | --- |
-| AEIH-009A Requirements and contracts | 002, 004 and 005 local capabilities | Review [business cases](erp-requirements.md), [HTTP definitions and sample exchange](erp-api-contracts.md), [schema](erp-database-design.md), [ADR](decisions/002-erp-delivery-architecture.md), [recovery](workflows/erp-delivery.md) and [two OpenAPI baselines and lifecycle](api-versioning.md). No implementation. |
-| AEIH-009B Mock ERP foundation | 009A approval | .NET 10 project in AEIH.sln, EF Core 10 file-backed SQLite, named initial migration, all three tables and constraints, local synthetic suppliers, auth configuration and OpenAPI. Fresh startup and restart tests prove persistence. |
-| AEIH-009C Transactional inventory | 009B | Implement all five contracted paths. Prove 30 → 50 by GET after restart, exact prices, absent fields, zero, SKU case, duplicate rejection, stale and equal conflicts, on-hand isolation, concurrent replay and atomic rollback. |
-| AEIH-009D Verified snapshot reader | 004, 009A | Unit and Azurite tests return committed items with original times, reject corrupt schema, identity, counts, checksums, raw linkage and provisional artifacts. |
-| AEIH-009E ERP adapter | 009A, 009C, 009D | Map typed DTOs. Configure HttpClientFactory, destination auth, cancellation, correlation, stable request bytes and safe logging. Reject invalid receipts in stub tests. |
-| AEIH-009F Durable processor | 009D, 009E | Independent states, conditional ownership, eligible partial and no-items processing, interrupted claim recovery and discovery of missing delivery records. No OEM refetch or sync contract change. |
-| AEIH-009G ERP recovery | 009F | Verify bounded attempts, Retry-After, uncertain commit reconciliation, exhausted budgets, permanent refusal and safe recovery after outage. |
-| AEIH-009H Backend acceptance | 009G | Run both HTTP stubs through Azurite and ERP HTTP to real SQLite. Verify four identities, quantity update, replay, outage recovery and contract regression gates offline. |
-| AEIH-009I Operations queries | 009F | Provide authorised v1 overview, supplier settings, ERP inventory, run and delivery lookup, paged search, inspection, reconciliation and eligible retry. Test partner isolation and denied reads. |
+### AEIH-009A — Requirements and contracts
 
-### Entry criteria for AEIH-009B
+Task · P0 · 5 points · Done — approved with amendments · Depends on 002, 004, 005 local.
 
-Obtain Technical Lead approval of this design and the field bounds, credential model and price encoding. Confirm a local .NET 10 SDK, compatible EF Core 10 SQLite provider, design tools and package restore access. The kickoff cache inventory found only older SQLite providers. Plan a writable ignored database location, test-specific temporary files, synthetic suppliers and a local HTTPS service configuration. Keep existing csproj names and public routes. Start with failing migration, constraint and restart tests. No Azure resource, workflow or React prerequisite.
+As an integration owner, I want to agree the ERP boundary so I can prevent incompatible updates.
 
-## AEIH-010 — Engineering maintenance
+- **Ready** — Approved supplier semantics.
+- **Technical requirements** — Separate wire DTOs and version policy.
+- **Acceptance criteria** — Review [business cases](erp-requirements.md), [HTTP definitions and sample exchange](erp-api-contracts.md), [schema](erp-database-design.md), [ADR](decisions/002-erp-delivery-architecture.md), [recovery](workflows/erp-delivery.md) and [two OpenAPI baselines and lifecycle](api-versioning.md). No implementation.
+- **Done** — Contract review and schema checks.
+- **Verification evidence** — Technical Lead approval and [amended ADR](decisions/002-erp-delivery-architecture.md).
+- **Out of scope** — Runtime code.
 
-Depends on Sprint 1. Isolate scaffold removal and documentation refresh from feature commits. Review package alignment, measure coverage and add running-host tests while preserving meaningful regressions.
+### AEIH-009B — Mock ERP foundation
+
+Enabler · P0 · 8 points · In review · Depends on 009A.
+
+As an ERP developer, I want to start a persistent local ERP so I can test real database integrity.
+
+- **Ready** — Approved amendments, .NET 10, compatible EF packages, local certificate and writable path.
+- **Technical requirements** — EF Core 10 SQLite, receipt-first FK, exact price codec, local scoped auth.
+- **Acceptance criteria** — Given a new file, when the authenticated local host starts twice, then three STRICT business tables, one migration and exactly two supplier seeds persist. Invalid writes fail, exact decimal extremes round-trip and anonymous health/OpenAPI return 401.
+- **Done** — Repeat startup and inspect migrated DDL.
+- **Verification evidence** — [Database, authentication and restart results](testing-strategy.md#mock-erp-foundation). Technical Lead acceptance pending.
+- **Out of scope** — Business routes and delivery.
+
+### AEIH-009C — Transactional inventory
+
+Story · P0 · 8 points · In review · Depends on 009A and 009B · Bruce + Codex.
+
+As a supplier operator, I want to apply an absolute batch and query its receipt so I can confirm stock without duplicate writes.
+
+- **Ready** — Migrated file and authorised supplier fixture.
+- **Technical requirements** — Five v1 routes, supplier permissions, exact display text and atomic receipt-first writes.
+- **Acceptance criteria** — Given earlier stock 30, when an authorised batch reports 50, then GET after restart shows one row at 50. Implement the five business routes. Test stale and conflicting equal updates, zero, absent price, exact prices, case, concurrent replay and atomic rollback without changing on-hand stock.
+- **Done** — Test races, rollback and replay with two connections.
+- **Verification evidence** — [HTTP, SQLite and restart evidence](testing-strategy.md#transactional-erp-inventory). Independent review and Technical Lead acceptance pending.
+- **Out of scope** — AEIH delivery processor.
+
+### AEIH-009D — Verified snapshot reader
+
+Enabler · P0 · 5 points · Not started · Depends on 004, 009A.
+
+As an integration developer, I want to read accepted committed inventory so I can avoid re-fetching a changed feed.
+
+- **Ready** — Valid and tampered Azurite artifacts.
+- **Technical requirements** — Verify revision, keys, metadata and checksums through a Core port.
+- **Acceptance criteria** — Unit and Azurite tests return committed items with original times, reject corrupt schema, identity, counts, checksums, raw linkage and provisional artifacts.
+- **Done** — Prove rejection of provisional artifacts.
+- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Out of scope** — ERP submission.
+
+### AEIH-009E — ERP destination adapter
+
+Story · P0 · 5 points · Not started · Depends on 009A, 009C, 009D.
+
+As an integration operator, I want to submit mapped inventory to the ERP so I can get verifiable confirmations.
+
+- **Ready** — Receipt fixtures and configured test origin.
+- **Technical requirements** — Typed DTOs, HttpClientFactory and immutable UTF-8 payloads.
+- **Acceptance criteria** — Map typed DTOs. Configure HttpClientFactory, destination auth, cancellation, correlation, stable request bytes and safe logging. Reject invalid receipts in stub tests.
+- **Done** — Test matching and conflicting responses.
+- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Out of scope** — Scheduling.
+
+### AEIH-009F — Durable processor
+
+Story · P0 · 8 points · Not started · Depends on 009D, 009E.
+
+As an operator, I want to resume interrupted deliveries so I can retain confirmed ingestion results.
+
+- **Ready** — Pinned snapshots and storage ownership cases.
+- **Technical requirements** — Conditional creates, ETags, lease fencing and recovery scans.
+- **Acceptance criteria** — Independent states, conditional ownership, eligible partial and no-items processing, interrupted claim recovery and discovery of missing delivery records. No OEM refetch or sync contract change.
+- **Done** — Prove exclusive state commits under takeover.
+- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Out of scope** — Automated backoff.
+
+### AEIH-009G — ERP recovery
+
+Story · P0 · 8 points · Not started · Depends on 009F.
+
+As an operator, I want to reconcile uncertain writes so I can prevent duplicate ERP effects.
+
+- **Ready** — Lost-response and transient fault fixtures.
+- **Technical requirements** — One bounded retry owner and lookup by stable delivery UUID.
+- **Acceptance criteria** — Verify bounded attempts, Retry-After, uncertain commit reconciliation, exhausted budgets, permanent refusal and safe recovery after outage.
+- **Done** — Exercise retry exhaustion and late responses.
+- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Out of scope** — Operator UI.
+
+### AEIH-009H — Backend acceptance
+
+Test · P0 · 5 points · Not started · Depends on 009G.
+
+As a Technical Lead, I want to verify the backend chain locally so I can detect cross-service regressions.
+
+- **Ready** — Stub feeds, local API hosts, Azurite and SQLite.
+- **Technical requirements** — Real HTTP with isolated storage and OpenAPI compatibility checks.
+- **Acceptance criteria** — Run both HTTP stubs through Azurite and ERP HTTP to real SQLite. Verify four identities, quantity update, replay, outage recovery and contract regression gates offline.
+- **Done** — Record repeatable 30 → 50, restart and recovery results.
+- **Verification evidence** — Pending — attach end-to-end run evidence.
+- **Out of scope** — Browser journeys.
+
+### AEIH-009I — Operations queries
+
+Story · P0 · 8 points · Not started · Depends on 009F.
+
+As an operator, I want to query history and act on failures so I can resolve incidents safely.
+
+- **Ready** — Agreed operator scopes and query examples.
+- **Technical requirements** — Scoped v1 DTOs, stable paging, protected artifacts and retry authorisation.
+- **Acceptance criteria** — Provide authorised v1 overview, supplier settings, ERP inventory, run and delivery lookup, paged search, inspection, reconciliation and eligible retry. Test partner isolation and denied reads.
+- **Done** — Verify denied partner access and retries.
+- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Out of scope** — React presentation.
+
+## Engineering maintenance
+
+### AEIH-010 — Engineering maintenance
+
+Task · P2 · 3 points · Not started · Depends on Sprint 1.
+
+As a maintainer, I want to remove dead scaffolding and strengthen checks so I can improve regression evidence.
+
+- **Ready** — Baseline suite and identified gaps.
+- **Technical requirements** — Isolate cleanup from features and preserve behaviour.
+- **Acceptance criteria** — Remove empty scaffolds, update stale docs, review dependencies, measure coverage and add real-host regression checks without losing meaningful tests.
+- **Done** — Document coverage and running-host checks.
+- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Out of scope** — Dependency upgrades without review.
 
 ## AEIH-011 — React operations dashboard
 
-| Ticket | Depends on | Acceptance evidence |
-| --- | --- | --- |
-| AEIH-011A React and TypeScript foundation | 009A | Vite, routing, shared v1 client, query cache, validated responses, layout and frontend tests without service credentials. |
-| AEIH-011B Supplier inventory | 011A, 009C, 009I | Real persisted 30 → 50, SKU/description search, supplier/warehouse filters, server-side sort and paging, loading, empty, success and error states. |
-| AEIH-011C Supplier management | 011A, 009I | Show registered suppliers and last outcomes. Authorise manual sync with stable keys and prevent duplicate submission. Validate approved enablement and filters. |
-| AEIH-011D Run history | 011A, 009I | Page real runs by supplier, date and status with separate ingestion and delivery results and detail navigation. |
-| AEIH-011E Run details | 011D | Show IDs, timeline, counts, rejections, attempts and receipt. Protect payloads and render malformed text safely. |
-| AEIH-011F Failed deliveries | 011A, 009G, 009I | Explain uncertain and failed states, enforce retry eligibility, prevent double clicks and refresh original delivery. |
-| AEIH-011G Overview | 011B, 011D, 011F | Show actual metrics, pending and failed work, freshness and recent activity with accessible refresh and navigation. |
+### AEIH-011A — React foundation
 
-## AEIH-012 — Full-stack acceptance and local readiness
+Enabler · P1 · 3 points · Not started · Depends on 009A.
 
-Depends on AEIH-009H and AEIH-011A–G. Document local startup. Demonstrate browser-triggered sync, archive evidence, SQLite and React 30 → 50, duplicates, protected access, failure and retry. Record passing backend, Azurite, migration, contract and browser test evidence before recommending release. Treat optional enhancements in [requirements](erp-requirements.md#beyond-the-mvp) separately.
+As a frontend developer, I want to start a typed dashboard so I can build consistent API interactions.
+
+- **Ready** — Node and approved API contracts.
+- **Technical requirements** — React, TypeScript, Vite, Router, TanStack Query, Zod.
+- **Acceptance criteria** — Vite, routing, shared v1 client, query cache, validated responses, layout and frontend tests without service credentials.
+- **Done** — Build and test a validated response.
+- **Verification evidence** — Pending — attach component and browser results.
+- **Out of scope** — Feature pages.
+
+### AEIH-011B — Supplier inventory
+
+Story · P0 · 5 points · Not started · Depends on 011A, 009C, 009I.
+
+As an operator, I want to view persisted supplier availability so I can verify actual quantity changes.
+
+- **Ready** — ERP rows at two observations.
+- **Technical requirements** — TanStack Table, server queries and unitPriceText.
+- **Acceptance criteria** — Real persisted 30 → 50, SKU/description search, supplier/warehouse filters, server-side sort and paging, loading, empty, success and error states.
+- **Done** — Check keyboard use and all feedback states.
+- **Verification evidence** — Pending — attach component and browser results.
+- **Out of scope** — Internal stock editing.
+
+### AEIH-011C — Supplier management
+
+Story · P1 · 5 points · Not started · Depends on 011A, 009I.
+
+As an operator, I want to manage registered suppliers and trigger sync so I can control supplier activity.
+
+- **Ready** — Permitted and denied operator scenarios.
+- **Technical requirements** — Validated forms and stable idempotency keys.
+- **Acceptance criteria** — Show registered suppliers and last outcomes. Authorise manual sync with stable keys and prevent duplicate submission. Validate approved enablement and filters.
+- **Done** — Verify duplicate-click prevention and denied edits.
+- **Verification evidence** — Pending — attach component and browser results.
+- **Out of scope** — New adapter authoring.
+
+### AEIH-011D — Run history
+
+Story · P1 · 3 points · Not started · Depends on 011A, 009I.
+
+As an operator, I want to filter integration history so I can locate affected runs.
+
+- **Ready** — Mixed ingestion and delivery states.
+- **Technical requirements** — URL filters and stable server pagination.
+- **Acceptance criteria** — Page real runs by supplier, date and status with separate ingestion and delivery results and detail navigation.
+- **Done** — Verify navigation across pages.
+- **Verification evidence** — Pending — attach component and browser results.
+- **Out of scope** — Artifact display.
+
+### AEIH-011E — Run details
+
+Story · P1 · 5 points · Not started · Depends on 011D.
+
+As a support analyst, I want to inspect run evidence so I can diagnose rejected inventory.
+
+- **Ready** — Authorised, forbidden and malformed payload fixtures.
+- **Technical requirements** — Render raw text safely and show matching receipt.
+- **Acceptance criteria** — Show IDs, timeline, counts, rejections, attempts and receipt. Protect payloads and render malformed text safely.
+- **Done** — Verify restricted inspection and malformed input.
+- **Verification evidence** — Pending — attach component and browser results.
+- **Out of scope** — Storage credentials in browser.
+
+### AEIH-011F — Failed deliveries
+
+Story · P0 · 5 points · Not started · Depends on 011A, 009G, 009I.
+
+As an operator, I want to retry eligible failures so I can recover without new supplier calls.
+
+- **Ready** — Known and uncertain failure examples.
+- **Technical requirements** — Authorised mutation and status invalidation.
+- **Acceptance criteria** — Explain uncertain and failed states, enforce retry eligibility, prevent double clicks and refresh original delivery.
+- **Done** — Verify identity and repeated-click blocking.
+- **Verification evidence** — Pending — attach component and browser results.
+- **Out of scope** — Override conflicts.
+
+### AEIH-011G — Overview
+
+Story · P1 · 3 points · Not started · Depends on 011B, 011D, 011F.
+
+As an operator, I want to see current integration health so I can prioritise outstanding deliveries.
+
+- **Ready** — Aggregation fixtures and real local runs.
+- **Technical requirements** — Accessible query-backed metrics.
+- **Acceptance criteria** — Show actual metrics, pending and failed work, freshness and recent activity with accessible refresh and navigation.
+- **Done** — Reconcile displayed totals with API results.
+- **Verification evidence** — Pending — attach component and browser results.
+- **Out of scope** — Forecasting.
+
+## Local infrastructure
+
+### AEIH-013 — Optional local Docker and Compose
+
+Enabler · P2 · 5 points · Not started · Depends on 009B, 011A, 005.
+
+As a developer, I want to start the stack via Compose so I can reproduce local dependencies.
+
+- **Ready** — Stable service entry points and storage paths.
+- **Technical requirements** — Multi-stage Functions, mock ERP and React Dockerfiles, Azurite image, Compose networking, persistent SQLite and Blob volumes, health checks.
+- **Acceptance criteria** — Given a fresh checkout, when Compose starts then all four services reach documented health checks. Restart retains inventory and archives. Native startup still works without Docker.
+- **Done** — Demonstrate clean startup and restart with retained data.
+- **Verification evidence** — Pending — attach health and restart logs.
+- **Out of scope** — Cloud deployment and mandatory Docker.
+
+## Full-stack acceptance
+
+### AEIH-012 — Full-stack acceptance
+
+Test · P0 · 5 points · Not started · Depends on 009H, 011A–G.
+
+As a product owner, I want to verify the complete local user journey so I can decide release readiness.
+
+- **Ready** — Running native stack and acceptance fixtures.
+- **Technical requirements** — Browser tests, API queries, migration and regression gates.
+- **Acceptance criteria** — Given a seeded native local stack, when the operator syncs both suppliers then retries after ERP outage, confirm browser and database 30 → 50, raw and canonical evidence, duplicate safety, protected access and receipt reconciliation. Record all applicable gates before recommending release.
+- **Done** — Attach reproducible results and review release history.
+- **Verification evidence** — Pending — attach end-to-end run evidence.
+- **Out of scope** — Deployment or creating tags.

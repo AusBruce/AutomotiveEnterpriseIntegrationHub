@@ -62,3 +62,52 @@ Repeat either POST with its original key to replay the saved result. Use a new k
 - [API contracts](docs/api-contracts.md), [inventory sync](docs/workflows/inventory-sync.md), and [partner customisation](docs/workflows/partner-customisation.md)
 - [Testing strategy](docs/testing-strategy.md), [deployment](docs/deployment.md), and [operations runbook](docs/operations/runbook.md)
 - [Onboard an OEM](docs/onboarding-new-oem.md) and [delivery backlog](docs/backlog.md)
+
+## Run the Mock ERP locally
+
+The local Mock ERP accepts transactional supplier inventory batches and serves inventory and delivery receipts. Submit batches directly while the outbound adapter is pending. This standalone process needs the .NET 10 SDK, restored packages and a local ASP.NET Core HTTPS development certificate. No Docker, Azure or Functions host is required. Run from the repository root in a local terminal.
+
+```sh
+dotnet dev-certs https --check
+dotnet restore src/AEIH.MockErp.Api
+export ASPNETCORE_ENVIRONMENT=Development
+export Erp__Token="$(openssl rand -hex 32)"
+export Erp__Partners__0=oem-a Erp__Partners__1=oem-b
+export Erp__Permissions__0=read Erp__Permissions__1=write
+dotnet run --project src/AEIH.MockErp.Api --no-launch-profile
+```
+
+If the certificate is missing, set up a development certificate first. Use a trusted localhost certificate for curl. Keep the token private. To run the checks below in the same terminal, start the final command in the background with `&` and save `erp_pid=$!`. Wait for the listening message. Stop that process with `kill "$erp_pid"` when finished.
+
+```sh
+curl -i https://localhost:7101/api/v1/health
+printf 'Authorization: Bearer %s\n' "$Erp__Token" | curl -i -H @- https://localhost:7101/api/v1/health
+printf 'Authorization: Bearer %s\n' "$Erp__Token" | curl -fsS -H @- https://localhost:7101/openapi/v1.json
+```
+
+Expect 401 without credentials, 200 with `{"status":"ok"}` when authenticated and a document listing health plus five [ERP operations](docs/erp-api-contracts.md). The example grants read and write access to both suppliers. For queries only, configure just the read permission. Never pass tokens to React. The local opaque bearer scheme maps a single random token (32–256 ASCII letters, digits, hyphens or underscores) to configured supplier codes and read/write permissions. It is restricted to Development and rejects Azure site markers. Keep the default HTTPS loopback binding. Production Functions authentication is unchanged.
+
+To try a write against a fresh local file, run these commands in the same shell with the server in the background. Repeat the POST unchanged to retrieve the original receipt. The [batch example](docs/erp-api-contracts.md#synthetic-update-fixture) includes the expected hash and required fields.
+
+```sh
+erp_url=https://localhost:7101/api/v1
+batch='{"schemaVersion":1,"deliveryId":"67b56120-fc5a-4abd-b356-1151352e2d41","syncId":"9a1bb70b-3d08-4fdb-8579-83b485ce22f1","partnerCode":"oem-a","observedAtUtc":"2026-12-17T05:00:00Z","items":[{"sku":"BRK-001","warehouseCode":"MEL","availableQuantity":50,"description":"Front Brake Pad","unitPrice":129.99,"currencyCode":"AUD","sourceUpdatedAtUtc":null}]}'
+printf 'Authorization: Bearer %s\n' "$Erp__Token" | curl -fsS -H @- \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: 67b56120-fc5a-4abd-b356-1151352e2d41' \
+  -H 'X-Correlation-ID: 41024c4d-874b-4c7c-8712-92d599cef89e' \
+  --data-binary "$batch" "$erp_url/supplier-inventory/batches"
+printf 'Authorization: Bearer %s\n' "$Erp__Token" | curl -fsS -H @- "$erp_url/supplier-inventory?partnerCode=oem-a&search=BRK-001"
+printf 'Authorization: Bearer %s\n' "$Erp__Token" | curl -fsS -H @- "$erp_url/deliveries/67b56120-fc5a-4abd-b356-1151352e2d41"
+```
+
+On an empty database expect one insert and quantity 50. The contract example assumes an existing row at 30 and therefore counts one update.
+
+Alternatively, copy [the blank configuration example](src/AEIH.MockErp.Api/appsettings.Development.example.json) to the ignored `appsettings.Development.json` beside it and set a local random token there. Environment variables override the file. Never track this file. On startup EF migrates the ignored `src/AEIH.MockErp.Api/.local/mock-erp.db` and seeds the two suppliers once. To use another persistent location, set `Erp__DatabasePath` to a writable absolute file path outside source control. Restart with the same path to retain state.
+
+```sh
+dotnet test tests/AEIH.MockErp.Tests
+sqlite3 -readonly src/AEIH.MockErp.Api/.local/mock-erp.db 'SELECT PartnerCode, DisplayName FROM Suppliers ORDER BY PartnerCode;'
+```
+
+The SQLite CLI is optional. See [schema and migration notes](docs/erp-database-design.md#initialmockerp-migration) and [engineering workflow](docs/agile-development.md).

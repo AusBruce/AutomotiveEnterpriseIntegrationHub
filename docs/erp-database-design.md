@@ -1,6 +1,6 @@
 # Mock ERP persistence design
 
-AEIH-009A · Proposed for AEIH-009B/C. The ERP owns a persistent SQLite file outside source control, accessed via EF Core 10. AEIH uses [HTTP](erp-api-contracts.md). This design stores supplier availability only. [Ordering and merge rules](erp-requirements.md#ordering-by-inventory-key) govern every update.
+AEIH-009A · Approved foundation for AEIH-009B/C. The ERP owns a persistent SQLite file outside source control, accessed via EF Core 10. AEIH uses [HTTP](erp-api-contracts.md). This design stores supplier availability only. [Ordering and merge rules](erp-requirements.md#ordering-by-inventory-key) govern every update.
 
 ## Physical conventions
 
@@ -54,7 +54,7 @@ CHECK Received = Inserted + Updated + Unchanged + Stale. UNIQUE (PartnerCode, Sy
 | LastSyncId, LastDeliveryId | Two UUIDs identifying the latest applied input |
 | UpdatedAtUtc | UTC of last row persistence, including a watermark-only write |
 
-UNIQUE (PartnerCode, Sku, WarehouseCode). CHECK (UnitPriceDigits IS NULL) = (CurrencyCode IS NULL). Composite FK (PartnerCode, LastSyncId, LastDeliveryId) → DeliveryReceipts(PartnerCode, SyncId, DeliveryId), deferred until commit. Index (PartnerCode, WarehouseCode, InventoryId), (PartnerCode, ObservedAtUtc, InventoryId) and (PartnerCode, LastSyncId, LastDeliveryId). Add further query indexes only after measuring the MVP workload.
+UNIQUE (PartnerCode, Sku, WarehouseCode). CHECK (UnitPriceDigits IS NULL) = (CurrencyCode IS NULL). Composite FK (PartnerCode, LastSyncId, LastDeliveryId) → DeliveryReceipts(PartnerCode, SyncId, DeliveryId), checked immediately on write. Index (PartnerCode, WarehouseCode, InventoryId), (PartnerCode, ObservedAtUtc, InventoryId) and (PartnerCode, LastSyncId, LastDeliveryId). Add further query indexes only after measuring the MVP workload.
 
 ## Exact decimal storage
 
@@ -64,16 +64,24 @@ Map the invariant plain decimal representation to **29 whole digits and 28 fract
 
 CHECK exactly 57 ASCII digits and an upper bound of the maximum coefficient followed by 28 zeroes. For exact representability let D be the stored string with leading and trailing zeroes removed. Require length(D) < 29 or length(D) = 29 with D no greater than the maximum coefficient under binary comparison. Zero has an empty significant string. This check concerns valid 57-digit encodings only.
 
-Equal-width, nonnegative encodings sort numerically under BINARY text order. Bind price bounds as the same padded TEXT. Never cast to REAL or compare unpadded decimal strings. Keep currency comparisons separate. The MVP exposes no price search or ordering until a currency filter is agreed. Test 2 versus 10, decimal maximum, 1e-28, trailing zeroes, missing pairs and nonrepresentable values. JSON still carries numbers. Clients must preserve precision when interpreting prices.
+Equal-width, nonnegative encodings sort numerically under BINARY text order. Bind price bounds as the same padded TEXT. Never cast to REAL or compare unpadded decimal strings. Keep currency comparisons separate. The MVP exposes no price search or ordering until a currency filter is agreed. Test 2 versus 10, decimal maximum, 1e-28, trailing zeroes, missing pairs and nonrepresentable values. JSON still carries numbers. The EF converter delegates to a dedicated codec. Query DTOs include exact unitPriceText for JavaScript consumers.
 
 ## Single transaction per submitted batch
 
 1. Authenticate, enforce partner access, bound and validate the request, compute the [fingerprint](erp-api-contracts.md#identity-and-replay) and prepare the normalised rows. No external I/O inside the database transaction.
 2. Acquire SQLite write ownership before reading receipts or inventory (immediate transaction). Recheck both unique receipt identities under this lock. Return a matching saved receipt without mutation. A mismatch returns 409.
-3. Load affected keys, compute effective values and classify every row. Any conflict aborts the batch. Apply inserts, updates and watermark advances, persist the receipt and check counts in the same transaction. The deferred FK must resolve at commit.
+3. Load affected keys, compute effective values and classify every row. Any conflict aborts the batch. Validate counts and insert the receipt first inside the transaction. Apply inserts, updates and watermark advances referencing that receipt. Immediate composite foreign keys now have a parent. Other connections cannot see an uncommitted receipt. Roll back both on any failure.
 4. Commit before emitting HTTP success. Roll back any known failure. On contention use a bounded busy wait then 503. On a unique race roll back and re-read the winning receipt under fresh ownership, applying the same replay rules. Concurrent different deliveries serialize and re-evaluate ordering against committed state.
 5. On uncertain commit or lost response, reconcile using the [delivery workflow](workflows/erp-delivery.md). Never infer failure from a lost acknowledgement.
 
+The local SQLite connection uses a two-second default lock timeout. A busy or locked database returns 503. This limit applies per lock wait, with no automatic HTTP retries in the ERP. The write transaction starts before both identity checks. A parameterised JSON key set limits row loading to submitted identities. Each list request uses a deferred read transaction so count and page see the same snapshot.
+
 ## Migration gate
 
-Use named EF Core 10 migrations and a version-controlled model snapshot. Verify generated SQLite DDL including collations, foreign keys, checks and deferred constraints. Exercise a fresh file, restart, two independent connections, a populated upgrade when a predecessor exists, fault injection between row writes and receipt, and preservation of keys, prices and receipt replay. Back up the closed database and test restore before destructive changes. No schema or migration is created by this design ticket.
+Use named EF Core 10 migrations and a version-controlled model snapshot. Verify generated SQLite DDL including collations, foreign keys, checks and immediate composite constraints. Exercise a fresh file, restart, two independent connections, a populated upgrade when a predecessor exists, fault injection between row writes and receipt, and preservation of keys, prices and receipt replay. Back up the closed database and test restore before destructive changes. AEIH-009B owns the initial schema. AEIH-009C owns the batch operation.
+
+## InitialMockErp migration
+
+[InitialMockErp](../src/AEIH.MockErp.Api/Migrations/20261217100716_InitialMockErp.cs) uses the EF-generated table SQL with explicit STRICT and ON UPDATE RESTRICT. EF scaffolding emitted neither clause. Primary keys, binary collation, checks and ON DELETE RESTRICT follow the Fluent configuration. EF migration operations insert both synthetic suppliers (Unix epoch as deterministic seed time) and create seven indexes. Foreign keys are enabled per connection. The two EF bookkeeping tables are outside the three business tables.
+
+Review SQL after every SQLite table rebuild. A clean model diff cannot detect loss of custom clauses. Recheck actual schema and invalid writes against a migrated file. SQLite upper and trim cover basic ASCII forms. The HTTP boundary counts Unicode scalars, trims identifiers as specified and applies invariant warehouse casing. SKU case and leading zeroes remain significant. PriceCodec encodes without multiplication and verifies exact round-trip decoding. The design-time factory uses an isolated in-memory connection for scaffolding only. Run the development app to migrate the configured persistent file.

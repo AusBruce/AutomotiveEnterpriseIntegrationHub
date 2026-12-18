@@ -2,19 +2,22 @@
 
 ## Repository baseline
 
-The solution contains four `net10.0` projects. Core has no direct NuGet dependencies or project references. Infrastructure references Core. Functions references Core and Infrastructure. Tests references all three. Preserve `AEIH_Functions.csproj`.
+The solution contains six `net10.0` projects. Core has no direct NuGet dependencies or project references. Infrastructure references Core. Functions references Core and Infrastructure. AEIH.Tests references all three. AEIH.MockErp.Api is independent and AEIH.MockErp.Tests references it. AEIH.Azurite.Tests runs separately. Preserve `AEIH_Functions.csproj`.
 
 | Project | Direct packages observed |
 | --- | --- |
 | Infrastructure | `Azure.Identity` 1.21.0, `Azure.Storage.Blobs` 12.30.2, `Microsoft.Extensions.Http` 11.0.1, `Microsoft.Extensions.Http.Resilience` 11.1.0 |
-| Functions | `Microsoft.Azure.Functions.Worker` 2.52.0, `Microsoft.Azure.Functions.Worker.Sdk` 2.0.7, `Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore` 2.1.1, `Microsoft.Azure.Functions.Worker.OpenTelemetry` 1.2.0, `OpenTelemetry.Extensions.Hosting` 1.15.3, `Azure.Monitor.OpenTelemetry.Exporter` 1.7.0 |
+| Functions | `Microsoft.Azure.Functions.Worker` 2.52.0, `Microsoft.Azure.Functions.Worker.Sdk` 2.0.7, `Microsoft.Azure.Functions.Worker.Extensions.Http.AspNetCore` 2.1.1, `Microsoft.Azure.Functions.Worker.OpenTelemetry` 1.2.0, `OpenTelemetry.Extensions.Hosting` 1.15.3, `Azure.Monitor.OpenTelemetry.Exporter` 1.7.0, `Microsoft.AspNetCore.Authentication.JwtBearer` and `Microsoft.Bcl.Cryptography` 10.0.16 |
+| Mock ERP | EF Core SQLite, EF Core Design and ASP.NET Core OpenAPI 10.0.16 |
 | Tests | `Microsoft.NET.Test.Sdk` 17.14.1, `xunit` 2.9.3, `xunit.runner.visualstudio` 3.1.4, `Moq` 4.21.0, `coverlet.collector` 6.0.4 |
 
 Functions configures ASP.NET Core integration and conditionally registers the Azure Monitor OpenTelemetry exporter. Core contains canonical inventory validation and the OEM adapter interfaces. Infrastructure contains the OEM-A and OEM-B adapters and their registration extension. The test project covers canonical validation and adapter behaviour with captured fixtures and stub HTTP handlers.
 
 ## Sprint 2 delivery boundary
 
-The implemented sync ends at the terminal ingestion manifest. [ADR 002](decisions/002-erp-delivery-architecture.md) proposes a separate local processor that reads verified committed snapshots, calls the mock ERP and confirms a transactional SQLite receipt. [Delivery recovery](workflows/erp-delivery.md) is independent of supplier sync replay. [Sprint 2](sprint-2-backlog.md) adds authorised operations queries for the React dashboard. This is design work only.
+The implemented sync ends at the terminal ingestion manifest. [ADR 002](decisions/002-erp-delivery-architecture.md) proposes a separate local processor that reads verified committed snapshots, calls the mock ERP and confirms a transactional SQLite receipt. [Delivery recovery](workflows/erp-delivery.md) is independent of supplier sync replay. [Sprint 2](sprint-2-backlog.md) adds authorised operations queries for the React dashboard. The [local ERP](../README.md#run-the-mock-erp-locally) now accepts direct batch submissions. The outbound adapter, delivery processor and dashboard are pending.
+
+[ERP endpoints](../src/AEIH.MockErp.Api/Http/InventoryEndpoints.cs) check permissions and supplier scope. BatchReader validates and fingerprints the original bytes. [InventoryService](../src/AEIH.MockErp.Api/Services/InventoryService.cs) applies observation ordering and atomically commits receipts and supplier availability. [InventoryQueries](../src/AEIH.MockErp.Api/Http/InventoryQueries.cs) restricts reads to authorised suppliers and performs filtering, ordering and paging in SQLite.
 
 The [AEIH-006 status](backlog.md#aeih-006--orchestrate-scheduled-partner-sync-in-logic-apps) distinguishes the manually verified standalone OEM-A workflow from the multi-partner Azure target below. Cloud deployment is paused.
 
