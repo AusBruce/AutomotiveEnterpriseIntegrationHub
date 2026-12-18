@@ -54,17 +54,15 @@ internal static class ErpResponseReader
     {
         var r = await ReadAsync<ReceiptDto>(content, token).ConfigureAwait(false);
         if (r == null || r.DeliveryId != batch.DeliveryId.ToString("D") || r.SyncId != batch.SyncId.ToString("D") ||
-            r.CorrelationId != batch.CorrelationId.ToString("D") || r.PartnerCode != batch.PartnerCode ||
-            r.PayloadHash != batch.PayloadHash || r.Status != "completed" || r.Received != batch.Accepted ||
-            r.Inserted < 0 || r.Updated < 0 || r.Unchanged < 0 || r.Stale < 0 ||
-            (long)r.Inserted + r.Updated + r.Unchanged + r.Stale != r.Received ||
+            r.CorrelationId != batch.CorrelationId.ToString("D") ||
             r.CompletedAtUtc is not { Length: >= 20 and <= 28 } text ||
             (text.Length != 20 && (text.Length < 22 || text[19] != '.')) ||
             !DateTimeOffset.TryParseExact(text, "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal, out var completed))
             return null;
 
-        return new ErpReceipt(batch.DeliveryId, batch.SyncId, batch.CorrelationId, r.PartnerCode,
+        var receipt = new ErpReceipt(batch.DeliveryId, batch.SyncId, batch.CorrelationId, r.PartnerCode,
             r.PayloadHash, r.Status, r.Received, r.Inserted, r.Updated, r.Unchanged, r.Stale, completed);
+        return receipt.Matches(batch) ? receipt : null;
     }
 }

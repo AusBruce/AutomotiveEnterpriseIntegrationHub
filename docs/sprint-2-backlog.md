@@ -89,7 +89,7 @@ As an integration operator, I want to submit mapped inventory to the ERP so I ca
 
 ### AEIH-009F — Durable processor
 
-Story · P0 · 8 points · Not started · Depends on 009D, 009E.
+Story · P0 · 8 points · In Review · Depends on 009D, 009E.
 
 As an operator, I want to resume interrupted deliveries so I can retain confirmed ingestion results.
 
@@ -97,7 +97,7 @@ As an operator, I want to resume interrupted deliveries so I can retain confirme
 - **Technical requirements** — Conditional creates, ETags, lease fencing and recovery scans.
 - **Acceptance criteria** — Independent states, conditional ownership, eligible partial and no-items processing, interrupted claim recovery and discovery of missing delivery records. No OEM refetch or sync contract change.
 - **Done** — Prove exclusive state commits under takeover.
-- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Verification evidence** — [Durable processor checks](testing-strategy.md#durable-erp-processor) and [issue #7](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/7). Separate review and owner acceptance pending.
 - **Out of scope** — Automated backoff.
 
 ### AEIH-009G — ERP recovery
