@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace AEIH.MockErp.Tests;
 
-public sealed class InventoryHttpTests : IDisposable
+public sealed partial class InventoryHttpTests : IDisposable
 {
     private const string Inventory = "/api/v1/supplier-inventory";
     private const string Suppliers = "/api/v1/suppliers";

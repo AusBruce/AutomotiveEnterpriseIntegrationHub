@@ -45,6 +45,7 @@ public static class DeliveryRegistration
         services.AddSingleton(new DeliverySelection(cutover, enrolled));
         services.AddSingleton<IDeliveryDiscovery, BlobDeliveryDiscovery>();
         services.AddScoped<IDeliveryStore, BlobDeliveryStore>();
+        services.AddSingleton<ErpRecoveryPolicy>();
         services.AddScoped<DeliveryProcessor>();
         services.AddHostedService<DeliveryWorker>();
     }

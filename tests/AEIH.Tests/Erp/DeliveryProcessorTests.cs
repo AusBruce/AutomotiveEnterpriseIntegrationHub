@@ -78,11 +78,10 @@ public sealed class DeliveryProcessorTests
 
     [Theory]
     [InlineData(200, DeliveryState.Delivered)]
-    [InlineData(201, DeliveryState.ConfirmationUnknown)]
     [InlineData(422, DeliveryState.FailedPermanent)]
     [InlineData(429, DeliveryState.RetryPending)]
     [InlineData(503, DeliveryState.ConfirmationUnknown)]
-    public async Task TC09_OneCheckpointedAttemptAndNoAutomaticReplay(int status, DeliveryState expected)
+    public async Task TC09_OneCheckpointedAttemptAndNoEarlyReplay(int status, DeliveryState expected)
     {
         _erp.Setup(x => x.SubmitAsync(It.IsAny<IFrozenErpBatch>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IFrozenErpBatch batch, CancellationToken _) =>
@@ -94,10 +93,10 @@ public sealed class DeliveryProcessorTests
                 return status switch
                 {
                     422 => new ErpResult(ErpOutcome.PermanentRefusal, "validation_failed", status),
-                    429 => new ErpResult(ErpOutcome.TransientRefusal, "rate_limited", status, 10),
-                    503 => new ErpResult(ErpOutcome.ConfirmationUnknown, "unconfirmed_response", status),
+                    429 => new ErpResult(ErpOutcome.TransientRefusal, "rate_limited", status, 60),
+                    503 => new ErpResult(ErpOutcome.ConfirmationUnknown, "unconfirmed_response", status, 60),
                     _ => new ErpResult(ErpOutcome.Confirmed, "completed", 200, Receipt: new(batch.DeliveryId,
-                        batch.SyncId, batch.CorrelationId, batch.PartnerCode, status == 200 ? batch.PayloadHash : "wrong",
+                        batch.SyncId, batch.CorrelationId, batch.PartnerCode, batch.PayloadHash,
                         "completed", 2, 1, 0, 0, 1, _clock.GetUtcNow()))
                 };
             });
@@ -110,8 +109,41 @@ public sealed class DeliveryProcessorTests
         Assert.Equal(1, _record.Attempt);
         Assert.Equal(_clock.GetUtcNow(), _record.StartedAtUtc);
         Assert.Equal(expected == DeliveryState.Delivered ? 1 : (int?)null, _record.Receipt?.Stale);
-        Assert.Equal(status == 429 ? _clock.GetUtcNow().AddSeconds(10) : null, _record.NextEligibleAtUtc);
+        Assert.Equal(status is 429 or 503 ? _clock.GetUtcNow().AddSeconds(60) : null, _record.NextEligibleAtUtc);
         _erp.Verify(x => x.LookupAsync(It.IsAny<IFrozenErpBatch>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Theory]
+    [InlineData("timeout")]
+    [InlineData("transport_failure")]
+    public async Task TC05_LookupBodyInterruptedAfterHeadersIsNotAReceiptMismatch(string code)
+    {
+        _record = _record with
+        {
+            State = DeliveryState.ConfirmationUnknown, Body = new("body", "hash"),
+            Attempt = 1, AutomaticCycles = 1, PostAttempts = 1, CycleAttempt = 1
+        };
+        _erp.Setup(x => x.LookupAsync(It.IsAny<IFrozenErpBatch>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ErpResult(ErpOutcome.ConfirmationUnknown, code, 200));
+        await Process();
+        Assert.Equal(DeliveryState.ConfirmationUnknown, _record.State);
+        Assert.False(_record.Quarantined);
+        Assert.True(_record.AutoEnabled);
+        Assert.Equal(code, _record.Code);
+        _erp.Verify(x => x.SubmitAsync(It.IsAny<IFrozenErpBatch>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task TC05_ConfirmedOutcomeStillRequiresMatchingReceipt()
+    {
+        _erp.Setup(x => x.SubmitAsync(It.IsAny<IFrozenErpBatch>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ErpResult(ErpOutcome.Confirmed, "completed", 200, 60,
+                new(_record.DeliveryId, _snapshot.Identity.SyncId, _snapshot.Identity.CorrelationId, "oem-a",
+                    "wrong", "completed", 2, 1, 0, 0, 1, _clock.GetUtcNow())));
+        await Process();
+        Assert.Equal(DeliveryState.ConfirmationUnknown, _record.State);
+        Assert.Null(_record.Receipt);
+        Assert.Equal("invalid_confirmation", _record.Code);
     }
 
     [Fact]

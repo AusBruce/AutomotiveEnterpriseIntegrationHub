@@ -25,7 +25,7 @@ public static class ErpRegistration
 
         services.AddSingleton<IErpDestination>(provider => new ErpDestination(
             provider.GetRequiredService<IHttpClientFactory>(), uri, token,
-            provider.GetRequiredService<ILogger<IErpDestination>>()));
+            provider.GetRequiredService<ILogger<IErpDestination>>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         return services.AddHttpClient(ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
             .ConfigureAdditionalHttpMessageHandlers((handlers, _) =>
             {

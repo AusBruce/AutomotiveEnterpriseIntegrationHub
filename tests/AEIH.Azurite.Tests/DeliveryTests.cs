@@ -53,6 +53,7 @@ public partial class InventoryBlobIntegrationTests
         public int Posts { get; private set; }
         public Func<IFrozenErpBatch, CancellationToken, Task> Inspect { get; set; } = (_, _) => Task.CompletedTask;
         public int Status { get; set; } = 200;
+        public int DelaySeconds { get; init; } = 60;
         public IFrozenErpBatch Prepare(VerifiedInventorySnapshot snapshot, Guid deliveryId) =>
             new FrozenErpBatch(snapshot, deliveryId);
 
@@ -63,16 +64,23 @@ public partial class InventoryBlobIntegrationTests
             return Status switch
             {
                 422 => new(ErpOutcome.PermanentRefusal, "validation_failed", Status),
-                429 => new(ErpOutcome.TransientRefusal, "rate_limited", Status, 12),
-                503 => new(ErpOutcome.ConfirmationUnknown, "unconfirmed_response", Status),
+                429 => new(ErpOutcome.TransientRefusal, "rate_limited", Status, DelaySeconds),
+                503 => new(ErpOutcome.ConfirmationUnknown, "unconfirmed_response", Status, DelaySeconds),
                 _ => new(ErpOutcome.Confirmed, "completed", 200, Receipt: new(b.DeliveryId, b.SyncId,
                     b.CorrelationId, b.PartnerCode, b.PayloadHash, "completed", b.Accepted, b.Accepted, 0, 0, 0,
                     DateTimeOffset.UtcNow))
             };
         }
 
-        public Task<ErpResult> LookupAsync(IFrozenErpBatch batch, CancellationToken token) =>
-            throw new InvalidOperationException();
+        public int Lookups { get; private set; }
+        public Func<IFrozenErpBatch, CancellationToken, Task<ErpResult>> Lookup { get; set; } =
+            (_, _) => Task.FromResult(new ErpResult(ErpOutcome.ConfirmationUnknown, "lookup_unavailable", 503, 60));
+
+        public Task<ErpResult> LookupAsync(IFrozenErpBatch batch, CancellationToken token)
+        {
+            Lookups++;
+            return Lookup(batch, token);
+        }
     }
 
     private static async Task<IntegrationRun> CommitAsync(ServiceProvider provider)
@@ -267,6 +275,12 @@ public partial class InventoryBlobIntegrationTests
             Assert.Equal(original.Details.ETag, (await body.GetPropertiesAsync()).Value.ETag);
             Assert.Equal(1, spy.Posts);
         }
+        else if (fault == "tamper")
+        {
+            await ProcessAsync();
+            Assert.Equal(DeliveryState.FailedPermanent, (await RecordAsync(blob)).State);
+            Assert.Equal(0, spy.Posts);
+        }
         else
         {
             await Assert.ThrowsAsync<IntegrationStorageException>(ProcessAsync);
@@ -348,7 +362,7 @@ public partial class InventoryBlobIntegrationTests
         private Action? _tick;
         public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
-            _tick = () => callback(state);
+            if (period == TimeSpan.FromSeconds(20)) _tick = () => callback(state);
             return new Timer(callback, state, Timeout.Infinite, Timeout.Infinite);
         }
 
