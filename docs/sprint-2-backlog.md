@@ -76,7 +76,7 @@ As an integration developer, I want to read accepted committed inventory so I ca
 
 ### AEIH-009E — ERP destination adapter
 
-Story · P0 · 5 points · Not started · Depends on 009A, 009C, 009D.
+Story · P0 · 5 points · In Review · Depends on 009A, 009C, 009D.
 
 As an integration operator, I want to submit mapped inventory to the ERP so I can get verifiable confirmations.
 
@@ -84,7 +84,7 @@ As an integration operator, I want to submit mapped inventory to the ERP so I ca
 - **Technical requirements** — Typed DTOs, HttpClientFactory and immutable UTF-8 payloads.
 - **Acceptance criteria** — Map typed DTOs. Configure HttpClientFactory, destination auth, cancellation, correlation, stable request bytes and safe logging. Reject invalid receipts in stub tests.
 - **Done** — Test matching and conflicting responses.
-- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Verification evidence** — [Destination adapter checks](testing-strategy.md#erp-destination-adapter) and [issue #6](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/6). Separate review and owner acceptance pending.
 - **Out of scope** — Scheduling.
 
 ### AEIH-009F — Durable processor

@@ -65,7 +65,7 @@ Repeat either POST with its original key to replay the saved result. Use a new k
 
 ## Run the Mock ERP locally
 
-The local Mock ERP accepts transactional supplier inventory batches and serves inventory and delivery receipts. Submit batches directly while the outbound adapter is pending. This standalone process needs the .NET 10 SDK, restored packages and a local ASP.NET Core HTTPS development certificate. No Docker, Azure or Functions host is required. Run from the repository root in a local terminal.
+The local Mock ERP accepts transactional supplier inventory batches and serves inventory and delivery receipts. The [ERP destination adapter](docs/workflows/erp-delivery.md#erp-destination-adapter) is available to backend callers. For manual checks submit batches directly. Automatic delivery is pending. This standalone process needs the .NET 10 SDK, restored packages and a local ASP.NET Core HTTPS development certificate. No Docker, Azure or Functions host is required. Run from the repository root in a local terminal.
 
 ```sh
 dotnet dev-certs https --check
