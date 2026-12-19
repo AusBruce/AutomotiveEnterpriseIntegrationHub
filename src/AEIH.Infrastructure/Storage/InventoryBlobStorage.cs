@@ -55,7 +55,7 @@ public sealed class InventoryBlobStorage : IRawPayloadArchive, ICanonicalSnapsho
         return VerifyArchive(stored, identity, attemptId);
     }
 
-    private static ArchivedOemPayload VerifyArchive(BlobDownloadResult stored, IntegrationRunIdentity identity, Guid attemptId)
+    internal static ArchivedOemPayload VerifyArchive(BlobDownloadResult stored, IntegrationRunIdentity identity, Guid attemptId)
     {
         var (checksum, observedAt) = VerifyArtifact(stored, identity, attemptId);
         string? contentType = null;
@@ -219,7 +219,7 @@ public sealed class InventoryBlobStorage : IRawPayloadArchive, ICanonicalSnapsho
         ["rules_revision"] = identity.RulesRevision
     };
 
-    private static (string Checksum, DateTimeOffset ObservedAt) VerifyArtifact(BlobDownloadResult stored,
+    internal static (string Checksum, DateTimeOffset ObservedAt) VerifyArtifact(BlobDownloadResult stored,
         IntegrationRunIdentity identity, Guid attemptId)
     {
         var checksum = InventoryBlobData.Sha256(stored.Content.ToMemory().Span);

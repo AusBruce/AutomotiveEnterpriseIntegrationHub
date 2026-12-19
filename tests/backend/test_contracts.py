@@ -1,11 +1,25 @@
 """TC-09. Prove each independent mutation trips the same gate used on candidates."""
 import copy
+import hashlib
+import json
 import unittest
 
 import contracts
 
 
 class OpenApiTests(unittest.TestCase):
+    def test_operations_candidate(self):
+        # Independent review pin. Never regenerate from a test run.
+        doc = contracts.candidate("operations")
+        self.assertEqual(len(doc["paths"]), 9)
+        self.assertEqual(doc["security"], [{"bearer": []}])
+        self.assertTrue(all(path.startswith("/api/v1/operations/") for path in doc["paths"]))
+        for schema in ("Receipt", "InventoryItem", "Error"):
+            self.assertEqual(doc["components"]["schemas"][schema],
+                             contracts.approved("mock-erp")["components"]["schemas"][schema])
+        self.assertEqual(hashlib.sha256(json.dumps(doc, sort_keys=True).encode()).hexdigest(),
+                         "269fa2409e5c54edb3248f7c77894774fcc75461022fb44fa8e94f10525fc476")
+
     def test_candidates(self):
         for name in contracts.NAMES:
             contracts.compare(name, contracts.candidate(name))

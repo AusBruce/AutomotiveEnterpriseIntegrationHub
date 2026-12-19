@@ -9,7 +9,8 @@ using Microsoft.Extensions.Logging;
 namespace AEIH.Infrastructure.Storage;
 
 internal sealed class BlobIntegrationRunStore(
-    BlobServiceClient service, TimeProvider clock, ILogger<BlobIntegrationRunStore> logger) : IIntegrationRunStore
+    BlobServiceClient service, TimeProvider clock, ILogger<BlobIntegrationRunStore> logger,
+    BlobSupplierSettings? settings = null) : IIntegrationRunStore
 {
     private readonly TimeProvider _clock = clock;
     private readonly ILogger<BlobIntegrationRunStore> _logger = logger;
@@ -23,12 +24,21 @@ internal sealed class BlobIntegrationRunStore(
         var current = await ReadRunAsync(blob, identity, cancellationToken).ConfigureAwait(false);
         if (current is null)
         {
-            var created = await InventoryBlobData.TryCreateAsync(blob,
-                BinaryData.FromObjectAsJson(candidate, InventoryBlobData.Json), "application/json", null, cancellationToken)
-                .ConfigureAwait(false);
-            current = created is { } createdTag
-                ? new StoredRun(candidate, createdTag)
-                : await ReadRequiredRunAsync(blob, identity, cancellationToken).ConfigureAwait(false);
+            async Task<StoredRun?> AdmitAsync(string _, CancellationToken token)
+            {
+                if (settings != null)
+                {
+                    // The key may have been admitted before a concurrent disable took ownership.
+                    if (await ReadRunAsync(blob, identity, token) is { } admitted) return admitted;
+                    if (!(await settings.ReadAsync(identity.PartnerCode, token)).Enabled) return null;
+                }
+                var created = await InventoryBlobData.TryCreateAsync(blob,
+                    BinaryData.FromObjectAsJson(candidate, InventoryBlobData.Json), "application/json", null, token);
+                return created is { } tag ? new StoredRun(candidate, tag) : await ReadRequiredRunAsync(blob, identity, token);
+            }
+            current = settings == null ? await AdmitAsync("", cancellationToken) :
+                await settings.UnderLeaseAsync(identity.PartnerCode, AdmitAsync, cancellationToken);
+            if (current == null) return new(IntegrationClaimStatus.Disabled, candidate, null);
         }
 
         if (CheckRecordedOutcome(current.Run, candidate) is { } recorded)

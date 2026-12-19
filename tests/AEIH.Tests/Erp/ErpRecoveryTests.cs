@@ -249,6 +249,8 @@ public sealed partial class ErpDestinationTests
     [InlineData(DeliveryState.NoItems)]
     [InlineData(DeliveryState.Delivered)]
     [InlineData(DeliveryState.ConfirmationUnknown)]
+    [InlineData(DeliveryState.InProgress)]
+    [InlineData(DeliveryState.Pending)]
     public async Task TC09_CannotOverrideTerminalOrQuarantinedDelivery(DeliveryState state)
     {
         var snapshot = Snapshot(Row("A"));
@@ -259,7 +261,35 @@ public sealed partial class ErpDestinationTests
             Quarantined = state == DeliveryState.ConfirmationUnknown
         });
         var operation = new OperatorRecovery(processor, (_, _) => true);
+        var before = _history.Count;
         Assert.False(await operation.TryRecoverAsync(snapshot.Identity, new(_id, 3, Guid.NewGuid(), Guid.NewGuid()), default));
+        Assert.Equal(before, _history.Count);
+        Assert.Equal(0, _stub.Calls);
+    }
+
+    [Fact]
+    public void TC07_IdenticalActionIdIsScopedToOneDelivery()
+    {
+        var snapshot = Snapshot(Row("A"));
+        var first = DeliveryRecord.Create(snapshot);
+        var request = new RecoveryRequest(first.DeliveryId, 3, Guid.NewGuid(), Guid.NewGuid());
+        var grant = new RecoveryGrant(request, DateTimeOffset.UtcNow);
+        first = first with { Grants = [grant], State = DeliveryState.Delivered };
+        var second = DeliveryRecord.Create(snapshot);
+        Assert.Equal(grant, RecoveryResult.Existing(first, request)!.Grant);
+        Assert.Equal(RecoveryDecision.Conflict, RecoveryResult.Existing(first, request with { ExpectedAttempt = 4 })!.Decision);
+        Assert.Null(RecoveryResult.Existing(second, request with { DeliveryId = second.DeliveryId }));
+    }
+
+    [Fact]
+    public async Task TC08_NoItemsHasNoAttemptToRetry()
+    {
+        var snapshot = Snapshot(Row("A"));
+        var processor = Processor(snapshot);
+        _history.Add(_history[^1] with { State = DeliveryState.NoItems, AutoEnabled = false });
+        var decision = await new OperatorRecovery(processor, (_, _) => true)
+            .DecideAsync(snapshot.Identity, new(_id, 1, Guid.NewGuid(), Guid.NewGuid()), default);
+        Assert.Equal(RecoveryDecision.Ineligible, decision.Decision);
         Assert.Equal(0, _stub.Calls);
     }
 

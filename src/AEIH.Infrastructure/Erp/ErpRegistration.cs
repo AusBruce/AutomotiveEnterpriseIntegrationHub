@@ -23,6 +23,8 @@ public static class ErpRegistration
             !token.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_'))
             throw new ArgumentException("Configure a valid local ERP bearer credential.", nameof(config));
 
+        services.AddSingleton<AEIH.Core.Operations.IErpQueries>(provider =>
+            new ErpQueries(provider.GetRequiredService<IHttpClientFactory>(), uri, token));
         services.AddSingleton<IErpDestination>(provider => new ErpDestination(
             provider.GetRequiredService<IHttpClientFactory>(), uri, token,
             provider.GetRequiredService<ILogger<IErpDestination>>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));

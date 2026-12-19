@@ -10,6 +10,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import contracts
+import operations
 from hosts import Backend, A, B, INVENTORY, digest, encode
 
 COUNTS = ("received", "accepted", "filtered", "rejected")
@@ -118,6 +119,8 @@ def initial(h):
     assert h.post(encode(changed), 409)["code"] == "idempotency_conflict"
     assert h.snapshot() == before
     print("TC-03 fetches", h.fetches, "4 identical receipts, two 409 conflicts, SQL unchanged")
+    operations.reads(h, a, left, right)
+    operations.settings(h, a, key)
     return right
 
 
@@ -246,6 +249,7 @@ def resilience(h):
         assert h.blob(f"integration-deliveries/mock-erp/{A}/{sync}.json", optional=True) is None
         assert not h.sql("SELECT 1 FROM DeliveryReceipts WHERE lower(SyncId)=?", (sync,))
     print("TC-07 no phantom deliveries, independent B succeeded")
+    operations.evidence(h)
 
 
 def security(h, right):
@@ -273,6 +277,9 @@ def storage_unavailable(h):
     # TC-07. Only stop this run's emulator, after all manifest assertions.
     before, fetches, attempts = h.snapshot(), h.fetches.copy(), len(h.attempts)
     h.stop("azurite")
+    reader = operations.operator(h, "Read.oem-a")
+    h.api(operations.ROOT + "/runs?partnerCode=oem-b", 403, reader)
+    assert h.api(operations.ROOT + "/runs", 503, reader)["code"] == "storage_unavailable"
     error = h.sync(B, str(uuid4()), 503)
     assert error["code"] == "storage_unavailable" and "syncId" not in error
     assert h.fetches == fetches and h.snapshot() == before and len(h.attempts) == attempts
@@ -302,14 +309,18 @@ def run():
     subprocess.run([sys.executable, "-B", str(Path(__file__).with_name("test_contracts.py"))], check=True)
     with tempfile.TemporaryDirectory(prefix="aeih009h-") as temp:
         with Backend(Path(temp)) as host:
+            host.api(operations.ROOT + "/overview", 401, "")
             right = initial(host)
             variants(host)
             ordering(host)
             recovery(host)
             resilience(host)
+            integrity(host)
+            operations.recover(host)
             security(host, right)
             storage_unavailable(host)
-            integrity(host)
+            assert host.count() == 11 and host.sql("PRAGMA integrity_check") == [("ok",)]
+            assert not host.sql("PRAGMA foreign_key_check")
     assert not Path(temp).exists()
     print("TC-01..10 PASS including redaction and owned resource cleanup")
 
