@@ -158,7 +158,7 @@ As a maintainer, I want to remove dead scaffolding and strengthen checks so I ca
 
 ### AEIH-011A — React foundation
 
-Enabler · P1 · 3 points · Not started · Depends on 009A.
+Enabler · P1 · 3 points · In Review · Depends on 009A.
 
 As a frontend developer, I want to start a typed dashboard so I can build consistent API interactions.
 
@@ -166,7 +166,7 @@ As a frontend developer, I want to start a typed dashboard so I can build consis
 - **Technical requirements** — React, TypeScript, Vite, Router, TanStack Query, Zod.
 - **Acceptance criteria** — Vite, routing, shared v1 client, query cache, validated responses, layout and frontend tests without service credentials.
 - **Done** — Build and test a validated response.
-- **Verification evidence** — Pending — attach component and browser results.
+- **Verification evidence** — [Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) · [Locked build, client, component and browser results](../frontend/README.md#aeih-011a-results).
 - **Out of scope** — Feature pages.
 
 ### AEIH-011B — Supplier inventory

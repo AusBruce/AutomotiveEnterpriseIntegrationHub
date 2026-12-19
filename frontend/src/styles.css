@@ -1,0 +1,94 @@
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #162f36;
+  background: #f5f7f8;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+body, h1, h2, h3, p, ul { margin: 0; }
+a { color: #07695f; text-underline-offset: 4px; }
+svg { width: 19px; height: 19px; flex: none; }
+:focus-visible { outline: 3px solid #1777db; outline-offset: 4px; }
+h1:focus, main:focus { outline: none; }
+.skip { position: fixed; top: -80px; left: 16px; background: white; padding: 12px; z-index: 1; }
+.skip:focus { top: 12px; }
+.wrap { width: min(1100px, 90%); margin-inline: auto; }
+header { background: white; border-bottom: 1px solid #dbe2e6; }
+header .wrap, nav, .brand, nav a, .environment, .badge, .button { display: flex; align-items: center; }
+.brand { gap: 8px; font-size: 23px; font-weight: 800; letter-spacing: -.8px; }
+.brand svg { width: 35px; height: 33px; }
+nav { margin-left: 54px; gap: 32px; }
+nav a {
+  gap: 9px; padding: 26px 1px 23px; font-size: 15px; font-weight: 550;
+  border-bottom: 3px solid transparent; text-decoration: none; color: #52636a;
+}
+nav a:hover, nav a.active { color: #076c5c; border-color: #07816c; }
+.environment { gap: 8px; margin-left: auto; font-size: 13px; color: #52636a; }
+.environment svg { width: 17px; }
+main { padding-block: clamp(24px, 4vw, 54px) 72px; }
+.hero, .panel { padding: clamp(26px, 4vw, 52px); border-radius: 20px; }
+.hero {
+  background: url('./network.svg') right center / auto 100% no-repeat,
+    radial-gradient(ellipse at 80% 45%, #155651, transparent 54%), #0b2d36;
+  color: white;
+}
+.eyebrow {
+  display: flex; align-items: center; gap: 10px; letter-spacing: 1.9px;
+  font-size: 12px; font-weight: 650; text-transform: uppercase; color: #087364;
+}
+.eyebrow::before { content: ""; width: 22px; height: 2px; background: currentColor; }
+.hero .eyebrow { color: #a8edca; }
+h1 { font-size: clamp(34px, 3.8vw, 50px); font-weight: 650; letter-spacing: -.045em; margin: 16px 0; line-height: 1.1; }
+p { color: #54666d; line-height: 1.55; }
+.hero p { max-width: min(425px, 52%); color: #d3e5e7; font-size: 17px; }
+.button {
+  margin-top: 28px; background: #06665b; color: white; text-decoration: none; width: fit-content;
+  cursor: pointer; gap: 12px; padding: 14px 20px; border: none; border-radius: 9px;
+  font-family: inherit; font-size: 15px; font-weight: 600;
+}
+.button:hover { background: #084a45; }
+.button:disabled { opacity: .65; cursor: wait; }
+.hero .button { background: #a7efcc; color: #093a34; }
+.hero .button:hover { background: #cbffdf; }
+h2 { margin: 42px 0 18px; font-size: 23px; letter-spacing: -.65px; }
+.modules { padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; list-style: none; }
+.modules li, .panel { background: white; border: 1px solid #dce3e6; }
+.modules li {
+  display: grid; gap: 17px; grid-template-columns: auto 1fr auto; align-items: start;
+  border-radius: 14px; padding: 27px 24px;
+}
+.tile {
+  display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px;
+  color: #07695f; background: #e6f5f1;
+}
+.tile svg { width: 24px; height: 24px; }
+h3 { margin: 1px 0 6px; font-size: 18px; font-weight: 650; letter-spacing: -.4px; }
+.modules p { font-size: 14px; }
+.badge { background: #f2f5f6; border-radius: 20px; color: #506169; gap: 4px; font-size: 12px; font-weight: 500; padding: 5px 9px; }
+.badge svg { width: 14px; height: 14px; }
+.panel hr { border: none; border-top: 1px solid #dce3e6; margin-block: 32px; }
+.panel h2 { margin-block: 0 8px; }
+[role="alert"] h2 { color: #9b342b; }
+.request { font-size: 14px; margin-top: 16px; overflow-wrap: anywhere; }
+.request code { margin-left: 6px; }
+@media (max-width: 1040px) {
+  .hero { background-size: 47% auto, cover; background-position: right center, center; }
+  .modules li { grid-template-columns: auto 1fr; gap: 14px; }
+  .modules li div { grid-row: 2; grid-column: 1 / -1; }
+  .badge { justify-self: end; }
+}
+@media (max-width: 800px) {
+  nav { margin-left: 32px; gap: 20px; }
+  .environment { font-size: 12px; }
+}
+@media (max-width: 700px) {
+  header .wrap { flex-wrap: wrap; padding-top: 16px; }
+  nav { order: 3; width: 100%; margin: 0; justify-content: space-between; }
+  nav a { padding-block: 18px 14px; font-size: 14px; gap: 6px; }
+  .hero { background-size: 300px auto, cover; background-position: right -10px bottom -12px, center; padding-bottom: 214px; }
+  .hero p { max-width: none; font-size: 16px; }
+  .modules { grid-template-columns: 1fr; gap: 12px; }
+  .modules li { padding: 20px; }
+  h2 { margin: 30px 0 14px; }
+}
