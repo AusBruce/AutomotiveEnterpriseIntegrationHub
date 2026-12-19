@@ -256,9 +256,14 @@ def security(h, right):
     before, fetches = h.snapshot(), h.fetches.copy()
     h.api("/api/health", 401, token="")
     h.api("/api/health", 401, token=h.invalid)
-    h.sync(A, str(uuid4()), 401, token="")
-    h.sync(B, str(uuid4()), 403, token=h.only_a)
-    h.sync(A, str(uuid4()), 400, body=encode({"endpoint": h.origin + "/forbidden"}))
+    # Rejection precedes admission. No sync identity should have been allocated.
+    for partner, status, code, options in (
+        (A, 401, "unauthorized", {"token": ""}),
+        (B, 403, "forbidden", {"token": h.only_a}),
+        (A, 400, "invalid_request", {"body": encode({"endpoint": h.origin + "/forbidden"})}),
+    ):
+        error = h.sync(partner, str(uuid4()), status, **options)
+        assert error["code"] == code and "syncId" not in error, f"unexpected sync error for {status}"
     h.erp(INVENTORY, 401, token="")
     h.erp(INVENTORY, 401, token=h.invalid)
     h.erp(INVENTORY + "?url=override", 400)

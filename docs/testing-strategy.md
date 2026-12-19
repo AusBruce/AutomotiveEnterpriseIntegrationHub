@@ -1,6 +1,6 @@
 # Testing strategy
 
-Use xUnit and TDD in the existing test project. The current empty fact verifies test discovery only. Use the captured [OEM-A](../mocks/oem-a/inventory.json) and [OEM-B](../mocks/oem-b/inventory.json) bodies as deterministic inputs for adapter tests. Use separate synthetic cases, a controllable clock and HTTP handler, and inject faults at Storage boundaries. Avoid live OEM calls in pull-request tests.
+Use xUnit and TDD in the [application, mock ERP and separate Azurite projects](../README.md#projects). See [AEIH-010](engineering-maintenance.md) for test discovery, application coverage and dependency review. Use the captured [OEM-A](../mocks/oem-a/inventory.json) and [OEM-B](../mocks/oem-b/inventory.json) bodies as deterministic inputs for adapter tests. Use separate synthetic cases, a controllable clock and HTTP handler, and inject faults at Storage boundaries. Avoid live OEM calls in pull-request tests.
 
 | Level | What to verify |
 | --- | --- |
@@ -17,7 +17,7 @@ In CI, run `dotnet build AEIH.sln` and `dotnet test AEIH.sln`. Publish test resu
 
 ## Backend acceptance
 
-For [AEIH-009H and issue #9](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/9), use the [native runbook and AC evidence](backend-acceptance.md). After the solution and separate Azurite regressions, run `python3 -B tests/backend/acceptance.py` twice from the root. Each invocation owns a fresh local backend. A missing prerequisite, assertion failure, redaction failure or incomplete run blocks submission.
+Use the [native runbook](backend-acceptance.md#reproduce) for authenticated HTTP verification. After the solution and separate Azurite regressions, run `python3 -B tests/backend/acceptance.py` twice from the root. Each invocation owns a fresh local backend. A missing prerequisite, assertion failure, redaction failure or incomplete run blocks submission.
 
 ## Operations API
 
@@ -102,7 +102,7 @@ dotnet test tests/AEIH.MockErp.Tests --filter 'FullyQualifiedName~InventoryHttpT
 
 On 2026-12-18 the solution built with zero warnings or errors. All 162 application tests, 94 ERP tests and five separate Azurite tests passed with zero failures or skips. The ERP suite includes 44 foundation tests, 43 HTTP cases and seven ordering cases.
 
-A separate loopback HTTPS check used a disposable SQLite file and a temporary backend token. The client disabled certificate verification for this local check. OEM-A BRK-001/MEL changed from 30 to 50. Restart, replay and receipt lookup preserved the original receipt. A trailing space on the same request produced 409. OEM-B inserted 10,000 rows in one batch. Replay returned the same receipt and page 10,000 at size one returned quantity 10,000 in ascending quantity order. SQLite contained 10,001 inventory rows and three receipts. Integrity and foreign key checks passed. The captured host log contained neither the token nor the full OEM-A update body. This exercises direct ERP submission. The future outbound adapter's timeout budget still needs separate verification.
+A separate loopback HTTPS check used a disposable SQLite file and a temporary backend token. The client disabled certificate verification for this local check. OEM-A BRK-001/MEL changed from 30 to 50. Restart, replay and receipt lookup preserved the original receipt. A trailing space on the same request produced 409. OEM-B inserted 10,000 rows in one batch. Replay returned the same receipt and page 10,000 at size one returned quantity 10,000 in ascending quantity order. SQLite contained 10,001 inventory rows and three receipts. Integrity and foreign key checks passed. The captured host log contained neither the token nor the full OEM-A update body. This exercised direct ERP submission. See [adapter verification](#erp-destination-adapter) for the outbound timeout and TLS checks.
 
 ## Verified snapshot reader
 
