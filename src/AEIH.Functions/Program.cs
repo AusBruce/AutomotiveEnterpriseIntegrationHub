@@ -17,6 +17,7 @@ ApiAccess.Register(builder.Services, builder.Configuration, builder.Environment)
 builder.Services.AddOemInventoryAdapters(builder.Configuration.GetSection("Oem"));
 builder.Services.AddInventoryBlobStorage(builder.Configuration.GetSection("Storage"));
 builder.Services.AddLocalDelivery(builder.Configuration, builder.Environment.IsDevelopment());
+builder.Services.AddOperations(builder.Configuration, builder.Environment.IsDevelopment());
 
 if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("APPLICATIONINSIGHTS_CONNECTION_STRING")))
 {

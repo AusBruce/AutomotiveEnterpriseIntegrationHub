@@ -66,6 +66,8 @@ public partial class InventoryBlobIntegrationTests
     [InlineData("tamper")]
     [InlineData("missing")]
     [InlineData("grant")]
+    [InlineData("grant-damaged")]
+    [InlineData("grant-missing")]
     [InlineData("lease")]
     public async Task TC06_TC07_TC08_TC09_RestartRechecksEvidenceAndFencesOperatorRecovery(string scenario)
     {
@@ -111,6 +113,18 @@ public partial class InventoryBlobIntegrationTests
         var request = new RecoveryRequest(original.DeliveryId, 3, Guid.NewGuid(), Guid.NewGuid());
         Task<bool> Grant() => new OperatorRecovery(Restart(), (actor, partner) =>
             actor == request.ActorId && partner == run.Identity.PartnerCode).TryRecoverAsync(run.Identity, request, default);
+        if (scenario is "grant-damaged" or "grant-missing")
+        {
+            if (scenario == "grant-missing") await body.DeleteAsync();
+            else await body.UploadAsync(BinaryData.FromString("damaged"), true);
+            var before = (await blob.GetPropertiesAsync()).Value.ETag;
+            Assert.False(await Grant());
+            Assert.Equal(before, (await blob.GetPropertiesAsync()).Value.ETag);
+            Assert.Null((await RecordAsync(blob)).Grants);
+            Assert.Equal(2, spy.Lookups);
+            Assert.Equal(1, spy.Posts);
+            return;
+        }
         spy.Lookup = async (b, _) =>
         {
             var claimed = await RecordAsync(blob);

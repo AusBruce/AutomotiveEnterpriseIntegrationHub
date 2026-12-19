@@ -19,6 +19,35 @@ In CI, run `dotnet build AEIH.sln` and `dotnet test AEIH.sln`. Publish test resu
 
 For [AEIH-009H and issue #9](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/9), use the [native runbook and AC evidence](backend-acceptance.md). After the solution and separate Azurite regressions, run `python3 -B tests/backend/acceptance.py` twice from the root. Each invocation owns a fresh local backend. A missing prerequisite, assertion failure, redaction failure or incomplete run blocks submission.
 
+## Operations API
+
+Run the [backend acceptance commands](backend-acceptance.md#reproduce) twice for the isolated HTTP gate after the solution and separate Azurite regressions. The suite also exercises [the nine local operations](operations-v1.md) with delegated tokens and the real ERP HTTP service. The original 009H fixture still checks ten receipts. One extra eligible operator recovery must produce the eleventh, with no further receipt or OEM fetch on duplicate requests.
+
+Run `python3 -B tests/backend/test_contracts.py` independently to check both approved baselines, the eight negative copies and the separate operations candidate. The [response checks](../tests/backend/ops_contract.py) exercise required fields, types, alternatives and bounds for the HTTP samples. They cover the schema features used by these operations. The existing baselines and comparator remain pinned.
+
+### AEIH-009I results
+
+On 2026-12-19, macOS 26 arm64, .NET SDK 10.0.405, Core Tools 4.17.0, Azurite 3.38.0 and Python 3.13.6, `dotnet build AEIH.sln` succeeded with zero warnings or errors. `dotnet test AEIH.sln` passed 336 application and 95 ERP tests. `dotnet test tests/AEIH.Azurite.Tests/AEIH.Azurite.Tests.csproj --logger 'console;verbosity=detailed'` passed 55 on a disposable emulator. Total 486, zero failed or skipped.
+
+The [unit cases](../tests/AEIH.Tests/Http/OperationsTests.cs) first failed on missing types. Real HTTP returned 404 on the missing overview and settings routes. The [provider regressions](../tests/AEIH.Azurite.Tests/RecoveryTests.cs) initially observed changed ETags after missing or damaged frozen bytes. Concurrent requests exposed a race before the first grant checkpoint became visible. Self-review cases first exposed an untrusted stored reason and the wrong rejection code for no_items. All passed after correction. Development runs also exposed proxy response ordering, a schema checker assumption about price alternatives and an MSBuild child exit. The disposable builds now use a single node and no shared build servers.
+
+| AC | Actual evidence from [native HTTP](../tests/backend/operations.py) and [Azurite](../tests/AEIH.Azurite.Tests/OperationHistoryTests.cs) |
+| --- | --- |
+| 01 | A-only overview returned one initial run, both partners returned two. Separate counts later showed five failed A ingestions and one no_items. |
+| 02 | Denied, stale, absent, wildcard and malformed updates rejected. Disabled new keys returned 404 after restart. The original replay retained its response and fetch count. The lease race admitted a key only when a manifest existed. |
+| 03 | ERP HTTP returned two authorised rows versus four with both roles. MEL quantity filtering preserved 129.99 display text. Literal percent search and maximum page returned empty items. |
+| 04 | Combined status filters, out-of-window dates, beyond-end paging, invalid sorting, repeated parameters and wrong-partner filters exercised. |
+| 05 | UUID lookup preserved original IDs, update count and matching detail. Hidden IDs returned 404. Scoped reads ignored a corrupt sibling prefix. |
+| 06 | Missing Inspect permission returned 403. All four evidence forms exercised. Malformed raw redacted, all-invalid rejection count one, damaged or missing content 502, oversized raw 422. |
+| 07 | Three cycles exhausted. Two concurrent requests and a terminal repeat shared one grant. Exactly one GET 404 and one replay POST 200 followed. One new receipt and no supplier fetch. |
+| 08 | Actor and attempt conflicts, stale, denied, busy, terminal, no_items and quarantined cases covered. Missing and altered frozen bodies preserved ETags, grant count and call counts. |
+| 09 | Cancellation, malformed evidence, invalid input and simulated ERP 401, 429, 503, 504 and malformed 200 mapped safely. An unauthorised filter still returned 403 after stopping Azurite, authorised reads returned 503. |
+| 10 | Three contract tests passed. Live operation samples matched the candidate. Legacy health, sync, partial, active 409, Retry-After and exact replay remained green. |
+
+The separate scan measurement returned 25 manifests at 13,873 stored bytes in 27 calls and 12 ms, and 250 at 138,729 bytes in 261 calls and 164 ms. A 251st manifest at 139,284 total stored bytes triggered query_limit_exceeded after 261 calls in 109 ms. The measurements apply to small local manifests. Larger documents may reach the byte limit earlier. No new index was introduced. No browser, external identity, live supplier or cloud verification was in scope.
+
+Two consecutive `python3 -B tests/backend/acceptance.py` runs passed with no failures or skips, zero temporary build warnings or errors, nine checked process logs per run and successful cleanup. Initial OEM-A sync IDs were `d5bdee04-d413-4fe8-828a-63e23a2e56cb` and `3db2918f-7de4-413d-a9e1-88962ecb2c6b`. Each run retained four inventory rows and passed SQLite integrity and foreign-key checks after the operator recovery.
+
 ## Azurite verification
 
 With Azurite 3.38.0 or a compatible version installed, start the Blob emulator from the repository root.

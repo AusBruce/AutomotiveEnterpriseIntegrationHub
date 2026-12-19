@@ -45,6 +45,8 @@ public sealed class InventorySyncService(
             return claim.Status switch
             {
                 IntegrationClaimStatus.Replay => claim.Run.Result!,
+                IntegrationClaimStatus.Disabled => new(404, "partner_not_found",
+                    "The partner is unknown or disabled.", partner, null, correlationId),
                 IntegrationClaimStatus.Conflict => Outcome(original, 409, "idempotency_conflict",
                     "The idempotency key was already used for a different request."),
                 IntegrationClaimStatus.InProgress => Outcome(original, 409, "sync_in_progress",

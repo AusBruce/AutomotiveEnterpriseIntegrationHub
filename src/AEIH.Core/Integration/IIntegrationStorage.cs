@@ -41,7 +41,8 @@ public enum IntegrationClaimStatus
     Acquired,
     InProgress,
     Replay,
-    Conflict
+    Conflict,
+    Disabled
 }
 
 public sealed class IntegrationStorageException(string message, Exception? innerException = null)

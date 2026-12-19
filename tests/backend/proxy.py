@@ -4,6 +4,7 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import ssl
+import sys
 import threading
 import time
 
@@ -12,9 +13,9 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def request(client, path, headers, body=None):
+def request(client, path, headers, body=None, method=None):
     with contextlib.closing(client):
-        client.request("GET" if body is None else "POST", path, body, headers)
+        client.request(method or ("GET" if body is None else "POST"), path, body, headers)
         response = client.getresponse()
         return response.status, response.headers, response.read()
 
@@ -39,10 +40,10 @@ class Proxy(ThreadingHTTPServer):
         self.thread.join()
 
     def handle_error(self, request, client_address):
-        self.failed = True  # never dump request paths or credentials
+        self.failed = type(sys.exception()).__name__  # never dump request paths or credentials
 
     def check(self):
-        assert not self.failed, "unexpected proxy request or failure"
+        assert not self.failed, f"unexpected proxy request or failure ({self.failed})"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -61,6 +62,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         h = self.server.host
+        if self.path.split("?")[0] in ("/api/v1/suppliers", "/api/v1/supplier-inventory"):
+            assert self.headers["Authorization"] == "Bearer " + h.token
+            if getattr(h, "query_fault", None):
+                return self.reply(h.query_fault, h.canary.encode(), {"Retry-After": "1"})
+            headers = {k: self.headers[k] for k in ("Authorization", "X-Correlation-ID")}
+            status, response, data = request(h.downstream(), self.path, headers)
+            return self.reply(status, data, response)
         if self.path.startswith("/api/v1/deliveries/"):
             return self.forward(None)
         partner = self.path.split("?")[0][1:]
@@ -87,7 +95,9 @@ class Handler(BaseHTTPRequestHandler):
         uid = self.headers["Idempotency-Key"] if body else self.path.split("/")[-1]
         trace = self.headers["X-Correlation-ID"]
         drop = h.fault == "lose" and body is not None
-        if h.fault == "outage" or (h.fault == "lose" and not body):
+        if h.fault == "exhaust":
+            status, headers, data = 503 if body else 403, {"X-Correlation-ID": trace}, b"{}"
+        elif h.fault == "outage" or (h.fault == "lose" and not body):
             status, headers, data = 503, {"X-Correlation-ID": trace}, b"{}"
         else:
             headers = {k: self.headers[k] for k in ("Authorization", "X-Correlation-ID", "Idempotency-Key",

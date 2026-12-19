@@ -8,7 +8,7 @@ public sealed class DeliveryProcessor(IVerifiedSnapshotReader reader, IDeliveryS
     public Task ProcessAsync(IntegrationRunIdentity identity, CancellationToken cancellationToken) =>
         RunAsync(identity, null, cancellationToken);
 
-    internal async Task<bool> RunAsync(IntegrationRunIdentity identity, RecoveryRequest? request, CancellationToken caller)
+    internal async Task<RecoveryResult> RunAsync(IntegrationRunIdentity identity, RecoveryRequest? request, CancellationToken caller)
     {
         caller.ThrowIfCancellationRequested();
         var snapshot = await reader.ReadAsync(identity, caller);
@@ -16,15 +16,22 @@ public sealed class DeliveryProcessor(IVerifiedSnapshotReader reader, IDeliveryS
         await using var lease = request == null
             ? await store.AcquireAsync(candidate, caller)
             : await store.AcquireExistingAsync(candidate, caller);
-        if (lease is null) return false;
+        if (lease is null) return new(RecoveryDecision.Busy);
 
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(caller, lease.Lost);
         var token = linked.Token;
         token.ThrowIfCancellationRequested();
         var current = lease.Record;
+        if (request != null)
+        {
+            if (RecoveryResult.Existing(current, request) is { } prior) return prior;
+            if (current.State == DeliveryState.InProgress) return new(RecoveryDecision.Busy);
+            if (current.Quarantined || current.State is not (DeliveryState.RetryPending or DeliveryState.ConfirmationUnknown))
+                return new(RecoveryDecision.Ineligible);
+            if (request.ExpectedAttempt != current.Attempt) return new(RecoveryDecision.Stale);
+        }
         if (current.State == DeliveryState.InProgress)
         {
-            if (request != null) return false;
             // The old owner's checkpoint counts even if the response or its status save was lost.
             current = current with
             {
@@ -34,7 +41,7 @@ public sealed class DeliveryProcessor(IVerifiedSnapshotReader reader, IDeliveryS
             await lease.SaveAsync(current, token);
         }
 
-        if (!Eligible(current, request) || _policy.Open) return false;
+        if (!Eligible(current, request) || _policy.Open) return new(RecoveryDecision.Ineligible);
         if (current.State == DeliveryState.Pending && (current.DeliveryId == Guid.Empty ||
             current != (candidate with { DeliveryId = current.DeliveryId })))
             throw new IntegrationStorageException("Delivery does not match the verified input.");
@@ -45,22 +52,34 @@ public sealed class DeliveryProcessor(IVerifiedSnapshotReader reader, IDeliveryS
         try
         {
             var batch = destination.Prepare(snapshot, current.DeliveryId);
-            return await RunCycleAsync(lease, batch, request, started, cycle.Token, token);
+            var claimed = await RunCycleAsync(lease, batch, request, started, cycle.Token, token);
+            return claimed ? new(RecoveryDecision.Granted, lease.Record.Grants?.LastOrDefault())
+                : new(RecoveryDecision.Ineligible);
         }
         catch (Exception e) when (e is ErpMappingException or InvalidFrozenBodyException)
         {
             token.ThrowIfCancellationRequested();
+            // FreezeAsync compares the saved reference, digest and bytes under the existing lease
+            // before the grant checkpoint. Only automatic work may classify invalid evidence.
+            if (request != null)
+            {
+                var saved = lease.Record.Grants?.LastOrDefault();
+                return saved?.Request == request ? new(RecoveryDecision.Granted, saved)
+                    : new(RecoveryDecision.InvalidEvidence);
+            }
             await lease.SaveAsync(lease.Record with
             {
                 State = DeliveryState.FailedPermanent, AutoEnabled = false, NextEligibleAtUtc = null,
                 Code = e is ErpMappingException ? "invalid_mapping" : "invalid_frozen_body"
             }, token);
-            return false;
+            return new(RecoveryDecision.Ineligible);
         }
         catch (OperationCanceledException) when (budget.IsCancellationRequested && !token.IsCancellationRequested)
         {
             // If a checkpoint was committed, takeover treats it as possibly sent.
-            return request != null && lease.Record.Grants?.LastOrDefault()?.Request == request;
+            var saved = lease.Record.Grants?.LastOrDefault();
+            return request != null && saved?.Request == request ? new(RecoveryDecision.Granted, saved)
+                : new(RecoveryDecision.Ineligible);
         }
     }
 

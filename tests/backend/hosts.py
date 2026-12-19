@@ -19,6 +19,7 @@ import time
 from uuid import uuid4
 
 from contracts import ROOT
+import ops_contract
 from proxy import Proxy, digest, request
 
 A, B = "oem-a", "oem-b"
@@ -35,12 +36,15 @@ def base64key(key):
     return base64.b64encode(key).decode()
 
 
-def jwt(key, tenant, roles):
+def jwt(key, tenant, roles, delegated=None):
     def part(value):
         return base64.urlsafe_b64encode(value).rstrip(b"=")
     claims = {"iss": f"https://login.microsoftonline.com/{tenant}/v2.0", "aud": "acceptance",
               "exp": int(time.time()) + 900, "idtyp": "app",
               "roles": ["Inventory.Sync." + partner for partner in roles]}
+    if delegated:
+        del claims["idtyp"]
+        claims.update(delegated)
     body = part(encode({"alg": "HS256", "typ": "JWT"})) + b"." + part(encode(claims))
     return (body + b"." + part(hmac.digest(key, body, "sha256"))).decode()
 
@@ -82,7 +86,8 @@ def build(temp, env):
     (temp / "NuGet.Config").write_text(
         '<configuration><packageSources><clear /></packageSources></configuration>')
     for project in ("AEIH.Functions", "AEIH.MockErp.Api"):
-        subprocess.run(["dotnet", "build", "--nologo", "-p:NuGetAudit=false", "-v:q"],
+        subprocess.run(["dotnet", "build", "--nologo", "--disable-build-servers", "-m:1",
+                        "-p:NuGetAudit=false", "-v:q"],
                        cwd=temp / "src" / project, env=env, check=True, timeout=120)
     return functions / "bin/Debug/net10.0"
 
@@ -213,6 +218,10 @@ class Backend:
             "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated", "AZURE_FUNCTIONS_ENVIRONMENT": "Development",
             "AzureWebJobsSecretStorageType": "files", "AzureWebJobsStorage": "",
             "Authentication__TenantId": self.tenant, "Authentication__Audience": "acceptance",
+            "Operations__Enabled": "true",
+            "Operations__SettingsEnabled": "true",
+            "Operations__Suppliers__oem-a__Enabled": "true",
+            "Operations__Suppliers__oem-b__Enabled": "true",
             "FixtureSigningKey": base64key(self.signing), "FixturePin": self.pin,
             "FixtureTrace": str(self.temp / "artifacts.txt"),
             "FixtureBlobKey": base64key(self.blob_key), "FixturePort": str(self.blob_port),
@@ -249,6 +258,9 @@ class Backend:
         assert status == expected, f"{path} returned {status}, expected {expected}"
         assert response.get_content_type() == "application/json"
         result = json.loads(data)
+        if path.startswith("/api/v1/operations/"):
+            assert response["Cache-Control"] == "no-store"
+            ops_contract.response(path, "get", status, result)
         if status >= 400:
             assert {"code", "message"} <= result.keys() <= {"code", "message", "correlationId", "syncId"}
             assert "BRK-001" not in str(result) and "http://" not in str(result)

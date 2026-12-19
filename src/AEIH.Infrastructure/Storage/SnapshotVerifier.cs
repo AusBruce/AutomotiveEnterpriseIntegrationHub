@@ -68,6 +68,10 @@ internal static class SnapshotVerifier
 
     internal static VerifiedInventorySnapshot Verify(IntegrationRun run, IntegrationRunIdentity expected,
         BinaryData body, CancellationToken token)
+        => Inspect(run, expected, body, token).Snapshot;
+
+    internal static AEIH.Core.Operations.Inspection Inspect(IntegrationRun run, IntegrationRunIdentity expected,
+        BinaryData body, CancellationToken token)
     {
         var doc = Decode<Document>(body);
         var snapshot = run.Snapshot!;
@@ -114,7 +118,7 @@ internal static class SnapshotVerifier
                 throw new InvalidSnapshotException();
             items.Add(item);
         }
-        return new(expected, run.Archive!, snapshot, items.AsReadOnly());
+        return new(new(expected, run.Archive!, snapshot, items.AsReadOnly()), doc.Rejections);
     }
 
     // Reject missing offsets and excess fractional digits before the JSON reader can truncate precision.

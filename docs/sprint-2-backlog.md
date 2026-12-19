@@ -128,7 +128,7 @@ As a Technical Lead, I want to verify the backend chain locally so I can detect 
 
 ### AEIH-009I — Operations queries
 
-Story · P0 · 8 points · Not started · Depends on 009F.
+Story · P0 · 8 points · In Review · Depends on 009F.
 
 As an operator, I want to query history and act on failures so I can resolve incidents safely.
 
@@ -136,7 +136,7 @@ As an operator, I want to query history and act on failures so I can resolve inc
 - **Technical requirements** — Scoped v1 DTOs, stable paging, protected artifacts and retry authorisation.
 - **Acceptance criteria** — Provide authorised v1 overview, supplier settings, ERP inventory, run and delivery lookup, paged search, inspection, reconciliation and eligible retry. Test partner isolation and denied reads.
 - **Done** — Verify denied partner access and retries.
-- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Verification evidence** — [Operations API](operations-v1.md) and [486 regression tests and two isolated HTTP runs](testing-strategy.md#aeih-009i-results) for [issue #10](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/10).
 - **Out of scope** — React presentation.
 
 ## Engineering maintenance

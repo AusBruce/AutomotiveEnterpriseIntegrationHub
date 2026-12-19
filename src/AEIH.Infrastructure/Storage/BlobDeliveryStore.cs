@@ -33,7 +33,8 @@ public sealed class BlobDeliveryStore(BlobServiceClient service, TimeProvider cl
         var blob = container.GetBlobClient($"mock-erp/{identity.PartnerCode}/{identity.SyncId:D}.json");
         try
         {
-            await container.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
+            if (automatic)
+                await container.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
             var policy = await container.GetAccessPolicyAsync(cancellationToken: cancellationToken);
             if (policy.Value.BlobPublicAccess != PublicAccessType.None)
                 throw new IntegrationStorageException("Delivery storage must be private.");
@@ -47,9 +48,9 @@ public sealed class BlobDeliveryStore(BlobServiceClient service, TimeProvider cl
                 stored = await InventoryBlobData.ReadAsync(blob, cancellationToken);
             }
             var current = Verify(stored, candidate);
-            if (current.State is DeliveryState.NoItems or DeliveryState.Delivered or DeliveryState.FailedPermanent ||
+            if (automatic && (current.State is DeliveryState.NoItems or DeliveryState.Delivered or DeliveryState.FailedPermanent ||
                 current.Quarantined || current.State != DeliveryState.InProgress &&
-                (automatic != current.AutoEnabled || current.NextEligibleAtUtc > clock.GetUtcNow())) return null;
+                (!current.AutoEnabled || current.NextEligibleAtUtc > clock.GetUtcNow()))) return null;
 
             var lease = blob.GetBlobLeaseClient(Guid.NewGuid().ToString("D"));
             try
@@ -87,7 +88,7 @@ public sealed class BlobDeliveryStore(BlobServiceClient service, TimeProvider cl
         }
     }
 
-    private static DeliveryRecord Verify(BlobDownloadResult? stored, DeliveryRecord candidate)
+    internal static DeliveryRecord Verify(BlobDownloadResult? stored, DeliveryRecord candidate)
     {
         var record = stored?.Content.ToObjectFromJson<DeliveryRecord>(Json);
         if (record == null || record.DeliveryId == Guid.Empty || record.Destination != candidate.Destination ||
