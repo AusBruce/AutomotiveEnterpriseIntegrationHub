@@ -72,7 +72,7 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Open [the local workspace](http://127.0.0.1:5173/). The shell works without a backend. **API connection** checks one read on the local Functions host. Expect an “Authentication required” status when delegated access is required. The shell issues no credentials. Feature modules are unavailable. See [frontend setup, access boundaries and tests](frontend/README.md).
+Open [the local workspace](http://127.0.0.1:5173/). **API connection** checks one read on the local Functions host. **Supplier inventory** shows persisted availability with server-side filtering, sorting and paging. The shell issues no credentials. Expect “Authentication required” on a protected host. For a disposable, authorised local Chrome session with synthetic suppliers, stop Vite and follow the [inventory walkthrough](frontend/README.md#supplier-inventory).
 
 ## Projects
 
@@ -85,7 +85,7 @@ Open [the local workspace](http://127.0.0.1:5173/). The shell works without a ba
 | [AEIH.Tests](tests/AEIH.Tests/AEIH.Tests.csproj) | Application and HTTP boundary tests |
 | [AEIH.MockErp.Tests](tests/AEIH.MockErp.Tests/AEIH.MockErp.Tests.csproj) | ERP API, adapter, migration and SQLite provider tests |
 | [AEIH.Azurite.Tests](tests/AEIH.Azurite.Tests/AEIH.Azurite.Tests.csproj) | Separate Blob integration and lease tests |
-| [React dashboard](frontend/package.json) | Local operations shell and typed AEIH read client |
+| [React dashboard](frontend/package.json) | Local operations shell, typed AEIH read client and supplier inventory |
 
 ## Documentation
 

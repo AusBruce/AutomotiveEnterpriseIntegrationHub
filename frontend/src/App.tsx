@@ -1,8 +1,10 @@
+import { errors } from './messages'
 import { useEffect, useRef, useState } from 'react'
 import { QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { localAccess, OperationsError } from './operations'
 import { createCache, inventoryQuery } from './queries'
+import { Inventory } from './Inventory'
 
 const icons = {
   workspace: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -23,7 +25,6 @@ function Icon({ name }: { name: keyof typeof icons }) {
 }
 
 const modules = [
-  ['box', 'Supplier inventory', 'Stock levels and prices by warehouse.'],
   ['building', 'Suppliers', 'Supplier settings and inventory sync.'],
   ['history', 'Run history', 'Sync outcomes and inspection records.'],
   ['truck', 'Deliveries', 'ERP confirmations and recovery.'],
@@ -39,6 +40,12 @@ function Workspace() {
     </section>
     <h2>Workspace modules</h2>
     <ul className="modules">
+      <li>
+        <span className="tile"><Icon name="box" /></span>
+        <div><h3><Link to="/inventory">Supplier inventory</Link></h3>
+          <p>Availability and prices by warehouse.</p></div>
+        <Icon name="arrow" />
+      </li>
       {modules.map(([icon, title, description]) =>
         <li key={icon}>
           <span className="tile"><Icon name={icon} /></span>
@@ -48,15 +55,6 @@ function Workspace() {
     </ul>
   </>
 }
-
-const errors = {
-  auth: ['Authentication required', 'This API requires a delegated AEIH session. Anonymous access is disabled.'],
-  denied: ['Access denied', 'Your session does not have permission to read this inventory.'],
-  invalid: ['Invalid API response', 'The response did not match the operations v1 contract.'],
-  unavailable: ['API unavailable', 'Check that the local Functions host and operations API are running.'],
-  input: ['Request rejected', 'The inventory request was not valid.'],
-  disabled: ['Local access disabled', 'Connection checks are available only on the local development server.'],
-} as const
 
 function Check({ scope }: { scope: string }) {
   const cache = useQueryClient()
@@ -115,6 +113,7 @@ function Shell({ scope }: { scope: string }) {
       <nav aria-label="Primary">
         <NavLink to="/" end><Icon name="workspace" />Workspace</NavLink>
         <NavLink to="/connection"><Icon name="connection" />API connection</NavLink>
+        <NavLink to="/inventory"><Icon name="box" />Inventory</NavLink>
       </nav>
       <span className="environment"><Icon name="monitor" />{import.meta.env.DEV ? 'Local development' : 'Preview'}</span>
     </div></header>
@@ -122,6 +121,7 @@ function Shell({ scope }: { scope: string }) {
       <Routes>
         <Route path="/" element={<Workspace />} />
         <Route path="/connection" element={<Connection scope={scope} />} />
+        <Route path="/inventory" element={<Inventory scope={scope} />} />
         <Route path="*" element={<section className="panel">
           <h1 tabIndex={-1}>Page not found</h1>
           <Link to="/">Back to workspace</Link>
