@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 490 350" fill="none">
+  <defs>
+    <pattern id="grid" width="72" height="40" patternUnits="userSpaceOnUse">
+      <path d="M0 0 72 40M0 40 72 0" stroke="#8be5d6" stroke-width=".6"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".5" stop-color="white"/></linearGradient>
+    <mask id="edge"><rect width="490" height="350" fill="url(#fade)"/></mask>
+    <linearGradient id="top" x2="1" y2="1">
+      <stop stop-color="#79e3bc"/><stop offset="1" stop-color="#107373"/>
+    </linearGradient>
+    <linearGradient id="side"><stop stop-color="#288884"/><stop offset="1" stop-color="#12454c"/></linearGradient>
+    <g id="layer" stroke="#71e1c2" stroke-width="1.35" stroke-linejoin="round">
+      <path d="M-91 0V16L0 67 91 16V0Z" fill="url(#side)"/>
+      <path d="M0 51V67"/>
+      <path d="M-91 0 0-51 91 0 0 51Z" fill="#104449"/>
+      <path d="m55 28 18-10m4-2 5-3" stroke="#b0ffcd" stroke-width="3"/>
+    </g>
+    <g id="node" stroke="#97f5ce" stroke-linejoin="round">
+      <path d="M-25 0 0 14 25 0V29L0 43-25 29Z" fill="url(#side)"/>
+      <path d="M0 14V43M-25 0 0-14 25 0 0 14Z" fill="url(#top)"/>
+    </g>
+    <g id="pin"><circle r="8" fill="#83ffbe" opacity=".16"/><circle r="3.5" fill="#acffd2"/></g>
+  </defs>
+  <rect width="490" height="350" fill="url(#grid)" mask="url(#edge)" opacity=".21"/>
+  <g stroke="#65d2b9" stroke-width="1.5">
+    <path d="m297 193 88-49V93M187 202l-82 46V211M302 227l83 46 117-65M178 156l-85-47 140-78" />
+    <path d="m206 246-98 55M325 201l82 45 114-63M211 127l-58-32 104-58" opacity=".6" stroke-dasharray="4 5"/>
+  </g>
+  <use xlink:href="#pin" x="385" y="273"/>
+  <use xlink:href="#pin" x="93" y="109"/>
+  <use xlink:href="#pin" x="157" y="81"/>
+  <use xlink:href="#pin" x="108" y="301"/>
+  <use xlink:href="#pin" x="446" y="239"/>
+  <use xlink:href="#node" x="105" y="195"/>
+  <use xlink:href="#node" x="385" y="78"/>
+  <g transform="translate(248 194)">
+    <path d="M-115 20 0-44 115 20 0 84Z" fill="#072e36" stroke="#3a958d"/>
+    <use xlink:href="#layer"/>
+    <use xlink:href="#layer" y="-32"/>
+    <use xlink:href="#layer" y="-64"/>
+    <path d="M-90-64 0-114 90-64 0-14Z" fill="url(#top)"/>
+    <g transform="matrix(.9 .5 -.9 .5 0 -64)" fill="#cfffe2">
+      <rect x="-29" y="-29" width="25" height="25" rx="4"/>
+      <rect x="4" y="-29" width="25" height="25" rx="4"/>
+      <rect x="-29" y="4" width="25" height="25" rx="4"/>
+      <rect x="4" y="4" width="25" height="25" rx="4"/>
+    </g>
+  </g>
+  <use xlink:href="#node" x="233" y="17" transform="translate(62 5) scale(.73)"/>
+</svg>

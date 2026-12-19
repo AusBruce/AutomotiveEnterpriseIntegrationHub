@@ -62,6 +62,18 @@ curl -i http://127.0.0.1:7006/api/v1/inventory/oem-b/sync \
 
 Repeat either POST with its original key to replay the saved result. Use a new key for a fresh run. The [deployment guide](docs/deployment.md#functions-http-authentication) describes Entra token and partner role requirements.
 
+### Run the React shell locally
+
+Use Node 24.24.0 and npm 11.21.3. From the repository root, run the following commands. With nvm installed, run `nvm use` after changing directory to select the project version.
+
+```sh
+cd frontend
+npm ci --ignore-scripts
+npm run dev
+```
+
+Open [the local workspace](http://127.0.0.1:5173/). The shell works without a backend. **API connection** checks one read on the local Functions host. Expect an “Authentication required” status when delegated access is required. The shell issues no credentials. Feature modules are unavailable. See [frontend setup, access boundaries and tests](frontend/README.md).
+
 ## Projects
 
 | Project | Responsibility |
@@ -73,6 +85,7 @@ Repeat either POST with its original key to replay the saved result. Use a new k
 | [AEIH.Tests](tests/AEIH.Tests/AEIH.Tests.csproj) | Application and HTTP boundary tests |
 | [AEIH.MockErp.Tests](tests/AEIH.MockErp.Tests/AEIH.MockErp.Tests.csproj) | ERP API, adapter, migration and SQLite provider tests |
 | [AEIH.Azurite.Tests](tests/AEIH.Azurite.Tests/AEIH.Azurite.Tests.csproj) | Separate Blob integration and lease tests |
+| [React dashboard](frontend/package.json) | Local operations shell and typed AEIH read client |
 
 ## Documentation
 
