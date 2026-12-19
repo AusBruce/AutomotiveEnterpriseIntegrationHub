@@ -2,7 +2,7 @@
 
 AEIH is a .NET 10 and Azure integration platform for connecting automotive OEMs through a common inventory API. Each OEM keeps its source contract. AEIH archives the source response, maps eligible inventory to a canonical format, and records integration results. See [AEIH-006](docs/backlog.md#aeih-006--orchestrate-scheduled-partner-sync-in-logic-apps) for the current Logic Apps scope.
 
-AEIH exposes liveness and inventory synchronisation through the .NET 10 Functions worker. The sync route fetches the configured OEM feed, archives the source payload and persists its canonical snapshot and run result.
+AEIH exposes liveness and inventory synchronisation through the .NET 10 Functions worker. The sync route fetches the configured OEM feed, archives the source payload and persists its canonical snapshot and run result. A separate [local delivery worker](docs/workflows/erp-delivery.md#local-durable-processor) can send verified snapshots to the mock ERP. The [operations API](docs/operations-v1.md) provides authorised queries, inspection, supplier settings and recovery. Both features require explicit local opt-in.
 
 ## Verified mock feeds
 
@@ -24,7 +24,19 @@ dotnet build AEIH.sln
 dotnet test AEIH.sln
 ```
 
-The solution tests cover canonical validation, OEM adapters, HTTP resilience and integration orchestration. Run the [separate Azurite suite](docs/testing-strategy.md#azurite-verification) for actual storage and lease verification. Keep local credentials and `local.settings.json` out of Git.
+The solution runs application tests and mock ERP tests with SQLite. Run the [separate Azurite suite](docs/testing-strategy.md#azurite-verification) for actual storage and lease verification. Keep local credentials and `local.settings.json` out of Git.
+
+### Verify the local backend with synthetic data
+
+For authenticated HTTP checks without external OEM calls, follow the [native test setup](docs/backend-acceptance.md#reproduce). Use a POSIX shell, restored .NET packages, Core Tools v4, Azurite Blob, OpenSSL 3 and Python 3.11+ with SQLite. Stop the separate test emulator when finished with it. From the repository root run the contract tests and two independent acceptance runs.
+
+```sh
+python3 -B tests/backend/test_contracts.py
+python3 -B tests/backend/acceptance.py
+python3 -B tests/backend/acceptance.py
+```
+
+Each acceptance run starts its own Functions host, HTTPS fixtures, mock ERP, SQLite database and Azurite. It verifies health, authenticated sync, replay, access failures, delivery and operations, then removes its fixtures. Look for the final PASS line after cleanup. See [coverage and dependency checks](docs/engineering-maintenance.md) for the separate maintenance gates.
 
 ### Run the HTTP API locally
 
@@ -36,7 +48,9 @@ cp -n local.settings.example.json local.settings.json
 dotnet run -- --address 127.0.0.1 --port 7006
 ```
 
-If `local.settings.json` already exists, merge the example's `Values` before starting. Check for `Authentication__AllowLocalAnonymous=true`, `Storage__ConnectionString=UseDevelopmentStorage=true`, and both `Oem__oem-a__Endpoint` and `Oem__oem-b__Endpoint`. The launch profile selects Development, and the arguments after `--` pass the loopback address and port to Core Tools. Local anonymous mode requires both Development and the local opt-in. Production and Azure-hosted instances require Entra authentication.
+If `local.settings.json` already exists, merge the [example's Values](src/AEIH.Functions/local.settings.example.json) before starting. Check for `FUNCTIONS_WORKER_RUNTIME=dotnet-isolated`, `AzureWebJobsStorage=UseDevelopmentStorage=true`, `Authentication__AllowLocalAnonymous=true`, `Storage__ConnectionString=UseDevelopmentStorage=true`, and both `Oem__oem-a__Endpoint` and `Oem__oem-b__Endpoint`. The [launch profile](src/AEIH.Functions/Properties/launchSettings.json) selects Development, and the arguments after `--` pass the loopback address and port to Core Tools. Local anonymous mode requires both Development and the local opt-in. Leave operations disabled in this mode. Production and Azure-hosted instances require Entra authentication.
+
+The example endpoints below use external Mocki feeds for new sync keys. Use the [isolated backend checks](#verify-the-local-backend-with-synthetic-data) for offline regression.
 
 ```sh
 curl -i http://127.0.0.1:7006/api/health
@@ -48,12 +62,17 @@ curl -i http://127.0.0.1:7006/api/v1/inventory/oem-b/sync \
 
 Repeat either POST with its original key to replay the saved result. Use a new key for a fresh run. The [deployment guide](docs/deployment.md#functions-http-authentication) describes Entra token and partner role requirements.
 
+## Projects
+
 | Project | Responsibility |
 | --- | --- |
-| [AEIH.Core](src/AEIH.Core/) | Canonical inventory, contracts, validation and sync rules |
-| [AEIH.Infrastructure](src/AEIH.Infrastructure/) | OEM adapters, outbound HTTP and Azure Blob Storage |
-| [AEIH.Functions](src/AEIH.Functions/) | Azure Functions v4 isolated worker, HTTP endpoints and dependency injection |
-| [AEIH.Tests](tests/AEIH.Tests/) | Unit and integration tests |
+| [AEIH.Core](src/AEIH.Core/AEIH.Core.csproj) | Canonical inventory, validation, ingestion, delivery and recovery rules |
+| [AEIH.Infrastructure](src/AEIH.Infrastructure/AEIH.Infrastructure.csproj) | OEM and ERP adapters, outbound HTTP and Blob Storage |
+| [AEIH_Functions](src/AEIH.Functions/AEIH_Functions.csproj) | Functions v4 isolated worker, HTTP endpoints and service registration |
+| [AEIH.MockErp.Api](src/AEIH.MockErp.Api/AEIH.MockErp.Api.csproj) | Local HTTPS ERP service and SQLite owner |
+| [AEIH.Tests](tests/AEIH.Tests/AEIH.Tests.csproj) | Application and HTTP boundary tests |
+| [AEIH.MockErp.Tests](tests/AEIH.MockErp.Tests/AEIH.MockErp.Tests.csproj) | ERP API, adapter, migration and SQLite provider tests |
+| [AEIH.Azurite.Tests](tests/AEIH.Azurite.Tests/AEIH.Azurite.Tests.csproj) | Separate Blob integration and lease tests |
 
 ## Documentation
 
@@ -65,7 +84,7 @@ Repeat either POST with its original key to replay the saved result. Use a new k
 
 ## Run the Mock ERP locally
 
-The local Mock ERP accepts transactional supplier inventory batches and serves inventory and delivery receipts. The [ERP destination adapter](docs/workflows/erp-delivery.md#erp-destination-adapter) is available to backend callers. For manual checks submit batches directly. Automatic delivery is pending. This standalone process needs the .NET 10 SDK, restored packages and a local ASP.NET Core HTTPS development certificate. No Docker, Azure or Functions host is required. Run from the repository root in a local terminal.
+The local Mock ERP accepts transactional supplier inventory batches and serves inventory and delivery receipts. For manual checks submit batches directly. For automatic delivery, configure the [ERP destination adapter](docs/workflows/erp-delivery.md#erp-destination-adapter) and explicitly enrol synthetic runs in the [local worker](docs/workflows/erp-delivery.md#local-durable-processor). The standalone ERP needs the .NET 10 SDK, restored packages and a local ASP.NET Core HTTPS development certificate. No Docker, Azure or Functions host is required. Run from the repository root in a local terminal.
 
 ```sh
 dotnet dev-certs https --check

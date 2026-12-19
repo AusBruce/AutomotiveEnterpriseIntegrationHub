@@ -143,7 +143,7 @@ As an operator, I want to query history and act on failures so I can resolve inc
 
 ### AEIH-010 — Engineering maintenance
 
-Task · P2 · 3 points · Not started · Depends on Sprint 1.
+Task · P2 · 3 points · In Review · Depends on Sprint 1.
 
 As a maintainer, I want to remove dead scaffolding and strengthen checks so I can improve regression evidence.
 
@@ -151,7 +151,7 @@ As a maintainer, I want to remove dead scaffolding and strengthen checks so I ca
 - **Technical requirements** — Isolate cleanup from features and preserve behaviour.
 - **Acceptance criteria** — Remove empty scaffolds, update stale docs, review dependencies, measure coverage and add real-host regression checks without losing meaningful tests.
 - **Done** — Document coverage and running-host checks.
-- **Verification evidence** — Pending — attach focused tests and review evidence.
+- **Verification evidence** — [Issue #11](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/11) · [Discovery, dependencies, coverage and HTTP regression results](engineering-maintenance.md#verification-results).
 - **Out of scope** — Dependency upgrades without review.
 
 ## AEIH-011 — React operations dashboard
