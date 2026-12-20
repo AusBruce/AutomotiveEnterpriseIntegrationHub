@@ -171,7 +171,7 @@ As a frontend developer, I want to start a typed dashboard so I can build consis
 
 ### AEIH-011B — Supplier inventory
 
-Story · P0 · 5 points · Not started · Depends on 011A, 009C, 009I.
+Story · P0 · 5 points · In Review · Depends on 011A, 009C, 009I.
 
 As an operator, I want to view persisted supplier availability so I can verify actual quantity changes.
 
@@ -179,7 +179,7 @@ As an operator, I want to view persisted supplier availability so I can verify a
 - **Technical requirements** — TanStack Table, server queries and unitPriceText.
 - **Acceptance criteria** — Real persisted 30 → 50, SKU/description search, supplier/warehouse filters, server-side sort and paging, loading, empty, success and error states.
 - **Done** — Check keyboard use and all feedback states.
-- **Verification evidence** — Pending — attach component and browser results.
+- **Verification evidence** — [Issue #13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) · [Inventory, Chrome and persisted delivery results](../frontend/README.md#aeih-011b-results).
 - **Out of scope** — Internal stock editing.
 
 ### AEIH-011C — Supplier management

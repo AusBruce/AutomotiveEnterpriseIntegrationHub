@@ -1,10 +1,7 @@
 import { z } from 'zod'
 
-const integer = z.int().min(0).max(2_147_483_647)
-const partner = z.enum(['oem-a', 'oem-b'])
-const paging = { page: integer.min(1), pageSize: z.int().min(1).max(100) }
-const request = z.strictObject({ ...paging, partnerCode: partner.optional() })
-export type InventoryRequest = z.infer<typeof request>
+import { integer, inventoryPath, paging, partner, request, serialize, type InventoryRequest } from './inventoryParams'
+export type { InventoryRequest } from './inventoryParams'
 
 const instant = z.iso.datetime().regex(/T\d\d:\d\d:\d\d(?:\.\d{1,7})?Z$/)
 const text = (max: number) => z.string().refine(s => s.trim().length > 0 && [...s].length <= max)
@@ -45,6 +42,7 @@ const item = z.object({
     unitPriceText !== null && currencyCode !== null && unitPrice.matches(unitPriceText)
 ).transform(({ unitPrice: _, ...fields }) => fields)
 
+export type InventoryItem = z.infer<typeof item>
 const inventoryPage = z.strictObject({
   ...paging, items: z.array(item).max(100), totalCount: integer, totalPages: integer,
 })
@@ -73,14 +71,13 @@ export async function inventory(input: InventoryRequest, signal: AbortSignal) {
   const params = request.safeParse(input)
   if (!params.success) throw new OperationsError('input')
   const { page, pageSize, partnerCode } = params.data
-  const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) })
-  if (partnerCode) query.set('partnerCode', partnerCode)
+  const query = serialize(params.data)
 
   const correlationId = crypto.randomUUID()
   let response: Response
   let body: string
   try {
-    response = await fetch('/api/v1/operations/supplier-inventory?' + query, {
+    response = await fetch(inventoryPath + '?' + query, {
       method: 'GET', signal, redirect: 'error', credentials: 'omit', cache: 'no-store',
       headers: { Accept: 'application/json', 'X-Correlation-ID': correlationId },
     })

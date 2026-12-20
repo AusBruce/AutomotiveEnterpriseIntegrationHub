@@ -11,9 +11,11 @@ export function createCache() {
   })
 }
 
+export const inventoryKey = (scope: string) => ['operations', 'v1', scope, 'supplier-inventory'] as const
+
 export function inventoryQuery(scope: string, params: InventoryRequest) {
   return queryOptions({
-    queryKey: ['operations', 'v1', scope, 'supplier-inventory', params] as const,
+    queryKey: [...inventoryKey(scope), params] as const,
     queryFn: ({ signal }) => inventory(params, signal),
   })
 }

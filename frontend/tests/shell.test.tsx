@@ -18,8 +18,9 @@ it('TC02 opens the workspace without fetching or exposing unavailable features a
   render(shell('/'))
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Operations workspace')
   expect(screen.getByRole('navigation').querySelector('[aria-current=page]')?.textContent).toBe('Workspace')
-  expect(screen.queryByRole('link', { name: /inventory/i })).toBeNull()
-  expect(screen.getAllByText('Unavailable')).toHaveLength(4)
+  expect(screen.getByRole('link', { name: 'Supplier inventory' }).getAttribute('href')).toBe('/inventory')
+  expect(screen.getAllByText('Unavailable')).toHaveLength(3)
+  expect(screen.queryByRole('link', { name: /suppliers|run history|deliveries/i })).toBeNull()
   expect(request).not.toHaveBeenCalled()
 })
 

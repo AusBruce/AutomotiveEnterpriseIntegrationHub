@@ -39,7 +39,8 @@ test('TC02 mobile navigation and unknown routes do not overflow', async ({ page 
   await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('/unknown/route')
   await page.getByRole('link', { name: 'Back to workspace' }).click()
-  await expect(page.getByText('Unavailable')).toHaveCount(4)
+  await expect(page.getByText('Unavailable')).toHaveCount(3)
+  await expect(page.getByRole('link', { name: 'Supplier inventory' })).toHaveAttribute('href', '/inventory')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
 })
 
@@ -48,5 +49,32 @@ test('TC07 production preview never requests local data', async ({ page }) => {
   page.on('request', req => requests.push(req.url()))
   await page.goto('http://127.0.0.1:4173/connection')
   await expect(page.getByText('Local access disabled')).toBeVisible()
+  await page.goto('http://127.0.0.1:4173/inventory')
+  await expect(page.getByText('Local access disabled')).toBeVisible()
   expect(requests.filter(url => url.includes('/api/'))).toHaveLength(0)
+})
+
+test('011B TC06 keyboard entry, filter submission and retry keep feedback accessible', async ({ page }) => {
+  let denied = true
+  await page.route('**/api/**', async route => {
+    const id = route.request().headers()['x-correlation-id']!
+    await route.fulfill({ status: denied ? 401 : 200, headers: { 'X-Correlation-ID': id },
+      json: denied ? { code: 'unauthorized', message: 'SYNTHETIC_PRIVATE', correlationId: id }
+        : { page: 1, pageSize: 25, totalPages: 0, totalCount: 0, items: [] } })
+  })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Supplier inventory' }).press('Enter')
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
+  await expect(page.getByRole('alert')).toContainText('Authentication required')
+  await expect(page.locator('body')).not.toContainText('SYNTHETIC_PRIVATE')
+  denied = false
+  await page.getByRole('button', { name: 'Retry' }).press('Enter')
+  await expect(page.getByRole('status')).toHaveText('No matching inventory')
+  const search = page.getByRole('searchbox', { name: 'SKU or description' })
+  await search.fill('missing')
+  await search.press('Enter')
+  await expect(page).toHaveURL(/search=missing/)
+  await expect(page.getByRole('region', { name: 'Inventory results' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('combobox', { name: 'Rows per page' })).toBeFocused()
 })

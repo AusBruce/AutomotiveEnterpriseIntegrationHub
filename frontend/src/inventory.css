@@ -1,0 +1,68 @@
+.inventory { position: relative; }
+.inventory form, .results, .inventory .problem {
+  background: white; border: 1px solid #dce3e6; border-radius: 15px; margin-top: 24px;
+}
+.inventory form {
+  display: grid; grid-template-columns: 2fr 1.15fr 1fr 1.1fr 1.1fr auto auto; align-items: end; gap: 15px;
+  padding: 22px; font-size: 14px;
+}
+.inventory form a { padding-block: 13px; }
+.inventory label { font-weight: 600; font-size: 13px; min-width: 0; }
+.inventory input, .inventory select, .inventory button {
+  background: white; color: inherit; font: inherit; border: 1px solid #bdcbd0; border-radius: 8px;
+  min-height: 42px; padding: 9px 12px; font-size: 14px; font-weight: 500;
+}
+.inventory input, .inventory select { width: 100%; margin-top: 8px; font-weight: 400; }
+.inventory button, .inventory select { cursor: pointer; }
+.inventory button:hover:enabled { background: #e7f6f3; }
+.inventory button:disabled { color: #66767c; background: #f5f7f8; cursor: default; }
+.inventory .button { background: #086b5e; color: white; margin-top: 0; border-color: transparent; font-weight: 600; }
+.inventory .button:hover:enabled { background: #084a45; }
+.inventory .refresh { position: absolute; top: 23px; right: 0; padding-inline: 20px; }
+.inventory form [role=alert] { color: #93342a; grid-column: 1 / -1; }
+.problem { padding: 24px; overflow-wrap: anywhere; }
+.problem h2 { margin: 0 0 12px; }
+.inventory .problem button { margin-top: 20px; }
+.results-bar, .pager { display: flex; align-items: center; gap: 8px; padding: 16px 22px; flex-wrap: wrap; }
+.results-bar { justify-content: space-between; }
+.results-bar label { white-space: nowrap; }
+.results-bar select { width: auto; margin: 0 0 0 10px; }
+.table-scroll { overflow-x: auto; }
+.inventory table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+.inventory th, .inventory td { padding: 17px 12px; border-block: 1px solid #e3eaec; }
+.inventory th:first-child, .inventory td:first-child { padding-left: 22px; }
+.inventory th { font-size: 13px; color: #40595e; background: #f5f8f9; padding-block: 4px; }
+.inventory th button { font-size: inherit; padding: 0; background: transparent; border: 0; white-space: nowrap; font-weight: 600; }
+.inventory th[aria-sort] button, .quantity { color: #09695c; }
+.inventory td { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.inventory td:nth-child(4) { white-space: normal; min-width: 155px; overflow-wrap: anywhere; }
+.inventory td:nth-child(6), .inventory td:nth-child(7), .inventory th:nth-child(6), .inventory th:nth-child(7) { text-align: right; }
+.inventory time { font-size: 13px; color: #52636a; }
+.inventory tr:hover td { background: #f8fcfb; }
+.pager { justify-content: flex-end; font-size: 14px; }
+.pager span { margin-right: auto; }
+.hint { padding: 24px; text-align: center; }
+@media (max-width: 1160px) {
+  .inventory form { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .inventory form label:first-child { grid-column: span 2; }
+}
+@media (max-width: 820px) {
+  .inventory form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pager span { flex-basis: 100%; }
+  .environment { display: none; }
+}
+@media (max-width: 700px) {
+  .environment { display: flex; }
+}
+@media (max-width: 560px) {
+  nav { gap: 8px; }
+  nav a { font-size: 13px; }
+  nav svg { display: none; }
+  .inventory form { padding: 14px; gap: 10px; }
+  .inventory .refresh { position: static; margin-top: 14px; }
+  .inventory form label { font-size: 12px; }
+  .inventory form .button { padding-inline: 10px; }
+  .pager { display: grid; grid-template-columns: 1fr 1fr; }
+  .pager span { grid-column: 1 / -1; }
+  .pager button { padding-inline: 4px; }
+}

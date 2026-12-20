@@ -1,6 +1,6 @@
 # AEIH operations shell
 
-[AEIH-011A · Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) provides the workspace and a read-only connection check. Inventory, supplier management, history and delivery pages are unavailable. The shell contains no sample business data.
+[AEIH-011A · Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) provides the workspace and a read-only connection check. [AEIH-011B · Issue #13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) adds supplier inventory. Supplier management, history and delivery pages remain unavailable. The shell contains no sample business data.
 
 ## Native startup
 
@@ -20,8 +20,26 @@ The [client](src/operations.ts) asks for one item with `GET /api/v1/operations/s
 - A stopped host, disabled operations route or dependency failure shows **API unavailable**. Follow the [backend setup](../docs/operations-v1.md#local-startup-and-isolation) to exercise the real access boundary.
 - Enabled operations require delegated `Operations.Access`, an actor ID and a matching partner Read role. This local shell has no sign-in flow and cannot grant those permissions. An uncredentialed check returns **Authentication required**. The existing anonymous ingestion opt-in does not authorise operations. Keep anonymous access off on an operations host.
 - The [v1 contract](../docs/openapi/operations-v1.json) governs validation. The client checks the page, partner, dates and price tuple. It compares the original JSON price token against exact decimal text before discarding the numeric field. A browser without JSON reviver source support fails closed on priced rows. Only synthetic tests supply successful responses here.
-- The [query cache](src/queries.ts) is in memory. Keys include version, access scope, resource, partner and paging. Identical reads are fresh for 30 seconds. **Check again** invalidates the current query. Leaving the route aborts work. A session change must supply a new opaque, non-secret scope to [App](src/App.tsx) to replace the cache. Scope is local cache isolation only. The backend enforces permissions. Automatic retries are off for both reads and mutations.
+- The [query cache](src/queries.ts) is in memory. Keys include version, access scope, resource, filters, sort and paging. Identical reads are fresh for 30 seconds. **Check again** invalidates the current query. Leaving the route aborts work. A session change must supply a new opaque, non-secret scope to [App](src/App.tsx) to replace the cache. Scope is local cache isolation only. The backend enforces permissions. Automatic retries are off for both reads and mutations.
 - Production preview disables the check and has no API proxy. Never add ERP credentials, signing keys, storage settings or raw fixture payloads to the browser. No production authentication or deployment is configured.
+
+## Supplier inventory
+
+Open [Inventory](http://127.0.0.1:5173/inventory) on the local development server. The same access restrictions apply to this read. With a delegated reader, each row shows one supplier, exact SKU and warehouse. The quantity is the last recorded external availability. A dash indicates missing description or price. Prices use the supplied decimal text and currency.
+
+Apply filters or press Enter to combine literal SKU or description search, supplier, warehouse and inclusive quantity bounds. Select a column heading to sort. The server returns one page of up to 100 rows, breaking ties by inventory ID. Filters, sort and page size changes return to page one. Back and Forward restore the previous URL. Use synthetic search terms only because URLs can appear in history and request logs.
+
+**Refresh** invalidates inventory pages for this access scope and requests the current view. A successful ingestion alone says nothing about delivery. Refresh again after the ERP confirms the update. **Retry** repeats a safe read. **Reset** clears filters and restores ascending SKU order with 25 rows per page.
+
+For an authorised walkthrough, stop the development server and use the [backend acceptance prerequisites](../docs/backend-acceptance.md#reproduce) with Chrome and port 5173 free. Run from this directory after the locked install.
+
+```sh
+npm run test:live
+```
+
+The [runner](tests/inventory_live.py) starts disposable Functions, Azurite and HTTPS mock ERP hosts with SQLite. It uses the existing local signing fixture and synthetic feeds. The [Chrome driver](tests/inventory.live.mjs) receives a short-lived delegated reader over a private process pipe. Its test-only Vite proxy adds that reader on the server for inventory GETs identified by the isolated page's correlation IDs. The browser receives no token. The application, normal development proxy and backend permissions stay unchanged.
+
+To explore the final dataset in the same Chrome tab, run `npm run test:live -- --inspect` instead. Close the tab to end the session and clean up. The test reader expires after 15 minutes. Use only synthetic data. The harness checks known log markers and fails if they appear. A failed startup or assertion also triggers cleanup. A hard kill may leave local processes to inspect.
 
 ## Verification
 
@@ -64,3 +82,25 @@ The first client, shell and proxy test runs failed on the missing implementation
 `dotnet build AEIH.sln` passed with zero warnings or errors. `dotnet test AEIH.sln` passed 335 application and 95 mock ERP tests with zero failures or skips. No backend, contract or persistence files changed. The standalone storage and full delivery suites were outside this frontend change. No cloud, live supplier, production identity or deployment checks were performed.
 
 To roll back, stop Vite and revert the frontend commit. No backend, schema, credential or storage changes are required.
+
+## AEIH-011B results
+
+Verified 2026-12-20 on macOS 26 arm64 with Node 24.24.0, npm 11.21.3, headless Chrome and .NET 10.0.405. Base `cf50421` includes the 009C ERP, 009I operations contract and 011A shell. Added TanStack React Table and its core at 8.21.3. Existing package versions and OpenAPI documents are unchanged.
+
+| AC / TC | Observed result |
+| --- | --- |
+| 01 | `npm run test:live` compared Chrome with Operations GET, ERP GET and SQLite. OEM-A BRK-001/MEL started at 30 and persisted at 50 after delivery, ERP restart and reload. No 80 appeared for that identity. |
+| 02 | [Component cases](tests/inventory.test.tsx) and the live page retained three BRK-001 rows across two partners and two warehouses, plus 00AB and 00ab. Each inventory ID identified its own row. |
+| 03 | [Query tests](tests/inventoryParams.test.ts) checked bounds, literals, combined filters and cache keys. Chrome submitted `100%_ &` with oem-a and PER. URL and GET matched, one result on page one. Back restored five rows. Reset cleared an unsent edit. |
+| 04 | Live Chrome paged five items at size two, changed size and sorted by keyboard. Ascending quantities were 2, 2, 10, 30, 45. Component cases preserved server tie order, navigated all four paging controls, recovered beyond the end and rejected unknown sorts before fetch. |
+| 05 | Components rendered the 28-place fractional value, maximum decimal and zero exactly with AUD. Missing price and description used a dash. Zero availability stayed visible. Chrome showed 129.99 AUD after delivery. |
+| 06 | Deferred reads, loading, empty, 401, 403, 500, malformed payload and retry passed. Obsolete reads were aborted. Denied rows stayed hidden during retry. [Chrome](tests/shell.browser.ts) exercised keyboard navigation and focus. The live test checked 320 px width and an anonymous 401. |
+| 07 | During injected ERP outage the sync succeeded with an uncertain delivery and no receipt. Refresh retained 30. Recovery after Functions restart confirmed the same delivery with one update and one insert. SQLite provenance matched the sync and delivery IDs. Refresh showed 50. Five process logs passed marker checks and cleanup completed. |
+
+The first query tests lacked an implementation and all 15 initial component cases failed before the route existed. Added failing regressions for reset, stale rows during retry and lost keyboard focus before fixing each. Development runs also exposed test typing issues, a Chrome selector mismatch and an incorrect SQLite row-list expectation. The corrected live run passed. The optional interactive session was outside the headless checks.
+
+A fresh copy of the staged frontend passed `npm ci --ignore-scripts --no-fund` with 102 packages installed, 103 audited, zero reported vulnerabilities and unchanged lockfile. `npm run typecheck`, all 77 cases in `npm test`, `npm run build`, the marker scan of three artifacts and all four cases in `npm run test:browser` passed. The initial keyboard run warned about conflicting terminal colour variables. The clean run unset both and emitted no warnings. No lint script is configured.
+
+From the repository root, `dotnet build AEIH.sln` passed with zero warnings and errors. `dotnet test AEIH.sln` passed 335 application and 95 ERP tests. The [standalone Azurite suite](../docs/testing-strategy.md#azurite-verification) passed 55. `python3 -B tests/backend/test_contracts.py` passed three tests. Both [backend acceptance runs](../docs/backend-acceptance.md#reproduce) passed through cleanup. No failures or skips in the final runs.
+
+To roll back, stop the local servers, revert the ticket commit, reinstall from the restored lockfile and check the workspace and connection route. No migrations, stored credentials or backend changes are involved. No production sign-in, external suppliers or Azure services were exercised.
