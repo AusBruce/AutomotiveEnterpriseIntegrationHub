@@ -28,10 +28,5 @@ jobs:
           package-manager-cache: false
       - name: Select pinned npm
         run: npm install --global --ignore-scripts npm@11.21.3
-      - name: TC-05 temporary negative control with missing Git history
-        run: |
-          git clone --no-local --depth 1 . "$RUNNER_TEMP/shallow"
-          cd "$RUNNER_TEMP/shallow"
-          python3 -B scripts/fast_ci.py
       - name: Run fast checks
         run: python3 -B scripts/fast_ci.py
