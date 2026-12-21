@@ -5,6 +5,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { localAccess, OperationsError } from './operations'
 import { createCache, inventoryQuery } from './queries'
 import { Inventory } from './Inventory'
+import { Suppliers } from './Suppliers'
 
 const icons = {
   workspace: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -25,7 +26,6 @@ function Icon({ name }: { name: keyof typeof icons }) {
 }
 
 const modules = [
-  ['building', 'Suppliers', 'Supplier settings and inventory sync.'],
   ['history', 'Run history', 'Sync outcomes and inspection records.'],
   ['truck', 'Deliveries', 'ERP confirmations and recovery.'],
 ] as const
@@ -44,6 +44,12 @@ function Workspace() {
         <span className="tile"><Icon name="box" /></span>
         <div><h3><Link to="/inventory">Supplier inventory</Link></h3>
           <p>Availability and prices by warehouse.</p></div>
+        <Icon name="arrow" />
+      </li>
+      <li>
+        <span className="tile"><Icon name="building" /></span>
+        <div><h3><Link to="/suppliers">Manage suppliers</Link></h3>
+          <p>Supplier settings and inventory sync.</p></div>
         <Icon name="arrow" />
       </li>
       {modules.map(([icon, title, description]) =>
@@ -114,6 +120,7 @@ function Shell({ scope }: { scope: string }) {
         <NavLink to="/" end><Icon name="workspace" />Workspace</NavLink>
         <NavLink to="/connection"><Icon name="connection" />API connection</NavLink>
         <NavLink to="/inventory"><Icon name="box" />Inventory</NavLink>
+        <NavLink to="/suppliers"><Icon name="building" />Suppliers</NavLink>
       </nav>
       <span className="environment"><Icon name="monitor" />{import.meta.env.DEV ? 'Local development' : 'Preview'}</span>
     </div></header>
@@ -122,6 +129,7 @@ function Shell({ scope }: { scope: string }) {
         <Route path="/" element={<Workspace />} />
         <Route path="/connection" element={<Connection scope={scope} />} />
         <Route path="/inventory" element={<Inventory scope={scope} />} />
+        <Route path="/suppliers" element={<Suppliers scope={scope} />} />
         <Route path="*" element={<section className="panel">
           <h1 tabIndex={-1}>Page not found</h1>
           <Link to="/">Back to workspace</Link>

@@ -1,11 +1,29 @@
-import { inventoryPath, readParams } from './src/inventoryParams.ts'
+import type { IncomingHttpHeaders } from 'node:http'
+import { z } from 'zod'
+import { inventoryPath, partner, readParams } from './src/inventoryParams.ts'
+import { supplierFilters, supplierPath, version } from './src/supplierParams.ts'
 
 // Fixed Functions origin. No application secrets or user-provided destinations.
 export const localHost = '127.0.0.1'
 export const localPort = 5173
 
 export function allowRead(method: string | undefined, path: string | undefined, host: string | undefined) {
-  if (host !== localHost + ':' + localPort || method !== 'GET' || !path?.startsWith(inventoryPath + '?')) return false
+  if (host !== localHost + ':' + localPort || method !== 'GET' || !path) return false
+  if (path === supplierPath) return true
+  if (path.startsWith(supplierPath + '?'))
+    return supplierFilters(new URLSearchParams(path.slice(supplierPath.length + 1))) !== null
+  if (!path.startsWith(inventoryPath + '?')) return false
   const query = new URLSearchParams(path.slice(inventoryPath.length + 1))
   return query.has('page') && query.has('pageSize') && readParams(query) !== null
+}
+
+export function allowWrite(method: string | undefined, path: string | undefined, headers: IncomingHttpHeaders) {
+  if (headers.host !== localHost + ':' + localPort || headers.origin !== 'http://' + headers.host ||
+    headers['content-type'] !== 'application/json' || !z.uuidv4().safeParse(headers['x-correlation-id']).success)
+    return false
+  return partner.options.some(code =>
+    (method === 'POST' && path === '/api/v1/inventory/' + code + '/sync' &&
+      z.uuidv4().safeParse(headers['idempotency-key']).success) ||
+    (method === 'PUT' && path === supplierPath + '/' + code + '/settings' &&
+      version.safeParse(headers['if-match']).success))
 }
