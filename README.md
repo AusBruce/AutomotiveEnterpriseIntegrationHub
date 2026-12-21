@@ -72,7 +72,7 @@ npm ci --ignore-scripts
 npm run dev
 ```
 
-Open [the local workspace](http://127.0.0.1:5173/). **API connection** checks one read on the local Functions host. **Supplier inventory** shows persisted availability with server-side filtering, sorting and paging. The shell issues no credentials. Expect “Authentication required” on a protected host. For a disposable, authorised local Chrome session with synthetic suppliers, stop Vite and follow the [inventory walkthrough](frontend/README.md#supplier-inventory).
+Open [the local workspace](http://127.0.0.1:5173/). **API connection** checks one read on the local Functions host. **Supplier inventory** shows persisted availability with server-side filtering, sorting and paging. **Manage suppliers** shows registered suppliers, manual sync and local enablement. The shell issues no credentials. Expect “Authentication required” on a protected host. For disposable, authorised Chrome tests with synthetic data, stop Vite and follow the [inventory walkthrough](frontend/README.md#supplier-inventory) or [supplier management instructions](frontend/README.md#supplier-management).
 
 ## Projects
 

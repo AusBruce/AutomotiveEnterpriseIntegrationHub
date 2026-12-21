@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { integer, inventoryPath, paging, partner, request, serialize, type InventoryRequest } from './inventoryParams'
 export type { InventoryRequest } from './inventoryParams'
 
-const instant = z.iso.datetime().regex(/T\d\d:\d\d:\d\d(?:\.\d{1,7})?Z$/)
+export const instant = z.iso.datetime().regex(/T\d\d:\d\d:\d\d(?:\.\d{1,7})?Z$/)
 const text = (max: number) => z.string().refine(s => s.trim().length > 0 && [...s].length <= max)
 
 // The JSON reviver's source is the original numeric token, before binary rounding.

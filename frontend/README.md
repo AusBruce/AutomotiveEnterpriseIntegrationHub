@@ -1,6 +1,6 @@
 # AEIH operations shell
 
-[AEIH-011A · Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) provides the workspace and a read-only connection check. [AEIH-011B · Issue #13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) adds supplier inventory. Supplier management, history and delivery pages remain unavailable. The shell contains no sample business data.
+[AEIH-011A · Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) provides the workspace and a read-only connection check. [AEIH-011B · Issue #13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) adds supplier inventory. [AEIH-011C · Issue #14](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/14) adds supplier management. History and delivery pages remain unavailable. The shell contains no sample business data.
 
 ## Native startup
 
@@ -40,6 +40,25 @@ npm run test:live
 The [runner](tests/inventory_live.py) starts disposable Functions, Azurite and HTTPS mock ERP hosts with SQLite. It uses the existing local signing fixture and synthetic feeds. The [Chrome driver](tests/inventory.live.mjs) receives a short-lived delegated reader over a private process pipe. Its test-only Vite proxy adds that reader on the server for inventory GETs identified by the isolated page's correlation IDs. The browser receives no token. The application, normal development proxy and backend permissions stay unchanged.
 
 To explore the final dataset in the same Chrome tab, run `npm run test:live -- --inspect` instead. Close the tab to end the session and clean up. The test reader expires after 15 minutes. Use only synthetic data. The harness checks known log markers and fails if they appear. A failed startup or assertion also triggers cleanup. A hard kill may leave local processes to inspect.
+
+## Supplier management
+
+Open [Suppliers](http://127.0.0.1:5173/suppliers). The [Operations list](../docs/operations-v1.md#requests-and-reads) returns registered suppliers in the delegated reader's scope. The two supported partners fit in the default page of 25. The list revalidates on entry. The optional URL parameters are `search` (literal supplier code or name, 1–128 trimmed characters) and `partnerCode` (`oem-a` or `oem-b`). Enter submits search, Back restores filters and Reset removes both. Unknown, empty or duplicate parameters fail before fetch. Keep search terms synthetic.
+
+The list reports effective enablement and the last completed ingestion with its separate ERP state. It does not grant write permissions. The server independently checks `Inventory.Sync.{partnerCode}` for [manual sync](../docs/api-contracts.md) and delegated Read plus Settings roles for [local settings](../docs/operations-v1.md#decisions-for-writes). Keep anonymous ingestion off. The development proxy admits only the fixed supplier and inventory reads and the two exact same-origin JSON write routes with validated headers. The browser has no sign-in or destination override.
+
+- **Sync now** posts `{}` once. A pending request locks both actions. **Retry same sync** reuses the original UUID after a lost reply or a retryable result. Observe the displayed delay. A conflicting key blocks resubmission. Investigate with the operator responsible for the run. Never clear state to bypass a conflict.
+- An outstanding key, retry deadline and conflict flag live in tab session storage by access scope and partner. Reload in the same tab to resume. A different tab or a cleared session cannot recover that key. Reconcile the original run before starting another. Denied or corrupt storage blocks a new submission.
+- After a confirmed result, choose **New sync** and **Confirm new sync** for a distinct request. Match the result's sync ID to the last ingestion before interpreting delivery. Refresh to check for a later receipt. Viewing inventory shows the persisted destination quantity.
+- **Disable supplier** or **Enable supplier** sends only `enabled` with the displayed setting's strong version as `If-Match`. The page refetches scoped data. Review a stale value before another change. Disabling blocks new keys. Existing backend replay and recovery remain available. Enabling never initiates a sync.
+
+To test both access levels, use the [native backend prerequisites](../docs/backend-acceptance.md#reproduce), Chrome and free port 5173. From this directory after the locked install, run the command below separately from the inventory walkthrough.
+
+```sh
+npm run test:suppliers
+```
+
+The [test runner](tests/suppliers_live.py) creates disposable hosts and synthetic reader and manager principals scoped to OEM-A. A [test-only proxy](tests/suppliers.live.mjs) supplies the delegated token for the matching browser request on the server. It binds each grant to a correlation ID, method and path. The browser and production bundle receive no credential. The runner checks durable evidence, replay and restart, then removes its temporary stack.
 
 ## Verification
 
@@ -104,3 +123,27 @@ A fresh copy of the staged frontend passed `npm ci --ignore-scripts --no-fund` w
 From the repository root, `dotnet build AEIH.sln` passed with zero warnings and errors. `dotnet test AEIH.sln` passed 335 application and 95 ERP tests. The [standalone Azurite suite](../docs/testing-strategy.md#azurite-verification) passed 55. `python3 -B tests/backend/test_contracts.py` passed three tests. Both [backend acceptance runs](../docs/backend-acceptance.md#reproduce) passed through cleanup. No failures or skips in the final runs.
 
 To roll back, stop the local servers, revert the ticket commit, reinstall from the restored lockfile and check the workspace and connection route. No migrations, stored credentials or backend changes are involved. No production sign-in, external suppliers or Azure services were exercised.
+
+## AEIH-011C results
+
+2026-12-21, macOS arm64, Node 24.24.0, npm 11.21.3, Chrome, .NET SDK 10.0.405, Python 3.13.6 and isolated local providers. The 011C branch resumed the original failing tests on `f772f3c` and fast-forwarded to `38d4518` for the merged 014 backlog document. Both revisions include 009I, 011A and 011B.
+
+| AC / TC | Verified outcome |
+| --- | --- |
+| 01 | The [supplier list](src/supplierApi.ts) returned just OEM-A to its scoped reader. The [component tests](tests/suppliers.test.tsx) showed partial ingestion and unknown ERP confirmation separately. A missing last outcome showed no completed ingestion. |
+| 02 | The [client tests](tests/supplierApi.test.ts) checked the v1 partner path, POST, empty JSON object, UUID key, correlation, omitted credentials and redirect rejection. Chrome submitted real requests and displayed the echoed sync and correlation IDs. |
+| 03 | The [live journey](tests/suppliers.live.mjs) double-clicked, dropped the first committed response and reloaded. The retry returned the identical key and summary. A confirmed new action had another key and sync ID. Three browser POSTs produced two OEM-A fetches, no OEM-B fetch and two SQLite receipts. The [runner](tests/suppliers_live.py) verified manifest key hashes, raw and canonical evidence, frozen bodies and receipts. |
+| 04 | Partial success linked to partner inventory. Tests covered 401, 403, 404, active and conflicting 409, 429, uncertain 503, terminal 504 and invalid success. No automatic repeat. [Action tests](tests/syncAction.test.ts) kept the key across reloads, isolated scopes, blocked conflicting keys and enforced Retry-After until the deadline. |
+| 05 | The manager disabled OEM-A with the current ETag. The fresh GET, reload and Functions restart agreed. A new key returned 404 and original-key replay still succeeded. Component cases covered locked, stale, invalid and unavailable settings. A mismatched acknowledgement never produced a saved state. |
+| 06 | The read-only browser received 403 for both actions. Direct out-of-scope list and sync returned 403 and the inaccessible setting returned 404. Invalid, cross-partner and disabled rows could not submit new syncs. Four host logs passed the fixture's sensitive marker scan. |
+| 07 | Keyboard entry, search, focus, empty results, Back and a 320 px viewport passed in Chrome. Tests rejected unsupported, blank and repeated parameters, covered loading and errors and verified local access was disabled in preview. |
+
+In the passing supplier journey, the lost response and its replay shared sync ID `f7484078-f395-493c-be2d-69531a79d226` and correlation ID `509ec004-d715-4254-bf92-5b9cef4e4ab0`. The new sync was `efe7baea-00f2-4042-a836-e2adc6ece73e`. Both accepted two records. The first receipt inserted two and the second reported two unchanged. Each manifest held one ingestion attempt.
+
+The first API and action tests lacked implementations. All 18 initial supplier component cases failed against the missing page. Follow-up tests caught a missing inventory link and a misleading retry label after denial. Development runs also exposed a widened fixture type and a synchronous fetch stub. Corrected these before final verification.
+
+The first solution test run recorded two attempts instead of one in the existing permanent-404 OEM test. Under heavy host load, disposable builds exceeded 120 seconds and local HTTP calls timed out. The unchanged checks passed on rerun. `dotnet build AEIH.sln` produced zero warnings and errors, `dotnet test AEIH.sln` passed 335 application and 95 mock ERP cases, the [separate Azurite run](../docs/testing-strategy.md#azurite-verification) passed 55 and `python3 -B tests/backend/test_contracts.py` passed three. Two complete runs of `python3 -B tests/backend/acceptance.py` passed through cleanup. No timeouts or test assertions were relaxed.
+
+A temporary copy of the staged frontend passed `npm ci --ignore-scripts --no-fund` with 103 packages audited, zero reported vulnerabilities and an unchanged lockfile. `npm run typecheck`, all 117 cases in `npm test -- --maxWorkers=1`, `npm run build`, the three-file marker scan and four `npm run test:browser` cases passed. Vitest reported jsdom setup overhead. No lint script is configured. Both `npm run test:suppliers` and the existing `npm run test:live` journey passed separately against disposable providers. Final checks had no failures or skips.
+
+To roll back, stop Vite, reconcile any uncertain sync with the existing run evidence, revert the 011C commit and verify the workspace and inventory routes. Existing settings, runs and receipts remain durable. No backend changes, migration, production credentials or Azure deployment are involved.

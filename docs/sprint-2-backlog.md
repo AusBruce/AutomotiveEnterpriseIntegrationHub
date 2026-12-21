@@ -184,7 +184,7 @@ As an operator, I want to view persisted supplier availability so I can verify a
 
 ### AEIH-011C — Supplier management
 
-Story · P1 · 5 points · Not started · Depends on 011A, 009I.
+Story · P1 · 5 points · In Review · Depends on 011A, 009I.
 
 As an operator, I want to manage registered suppliers and trigger sync so I can control supplier activity.
 
@@ -192,7 +192,7 @@ As an operator, I want to manage registered suppliers and trigger sync so I can 
 - **Technical requirements** — Validated forms and stable idempotency keys.
 - **Acceptance criteria** — Show registered suppliers and last outcomes. Authorise manual sync with stable keys and prevent duplicate submission. Validate approved enablement and filters.
 - **Done** — Verify duplicate-click prevention and denied edits.
-- **Verification evidence** — Pending — attach component and browser results.
+- **Verification evidence** — [Issue #14](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/14) · [Supplier management, authorisation and replay results](../frontend/README.md#aeih-011c-results).
 - **Out of scope** — New adapter authoring.
 
 ### AEIH-011D — Run history

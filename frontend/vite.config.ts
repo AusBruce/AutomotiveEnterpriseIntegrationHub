@@ -1,6 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { allowRead, localHost, localPort } from './devProxy.ts'
+import { allowRead, allowWrite, localHost, localPort } from './devProxy.ts'
 
 export default defineConfig({
   plugins: [react()],
@@ -17,7 +17,8 @@ export default defineConfig({
         followRedirects: false,
         proxyTimeout: 12_000,
         bypass(req) {
-          if (!allowRead(req.method, req.url, req.headers.host)) return false
+          if (!allowRead(req.method, req.url, req.headers.host) && !allowWrite(req.method, req.url, req.headers))
+            return false
           delete req.headers.cookie
           delete req.headers.authorization
           delete req.headers['proxy-authorization']

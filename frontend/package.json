@@ -10,7 +10,8 @@
     "build": "npm run typecheck && vite build",
     "test": "vitest run",
     "test:browser": "playwright test",
-    "test:live": "python3 -B tests/inventory_live.py"
+    "test:live": "python3 -B tests/inventory_live.py",
+    "test:suppliers": "python3 -B tests/suppliers_live.py"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.9",

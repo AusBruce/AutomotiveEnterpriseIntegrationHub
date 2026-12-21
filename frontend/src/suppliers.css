@@ -1,0 +1,47 @@
+.suppliers form, .supplier, .suppliers section > p {
+  background: white; border: 1px solid #dce3e6; border-radius: 15px; margin-top: 22px; padding: 24px;
+}
+.suppliers form, .supplier-heading, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; }
+.suppliers form { align-items: end; }
+.suppliers form a { padding-block: 12px; }
+.suppliers form > button:last-child { margin-left: auto; }
+.suppliers label { font-size: 14px; font-weight: 600; width: min(365px, 100%); }
+.suppliers input, .suppliers button {
+  min-height: 44px; padding: 10px 16px; font: inherit; font-size: 14px;
+  border: 1px solid #bdcbd0; border-radius: 9px; background: white; color: inherit;
+}
+.suppliers input { margin-top: 8px; width: 100%; display: block; font-weight: 400; }
+.suppliers button { font-weight: 600; cursor: pointer; }
+.suppliers .button { color: white; background: #06665b; margin: 0; border-color: transparent; }
+.suppliers button:hover:enabled { background: #084a45; color: white; }
+.suppliers button:disabled { background: #f5f7f8; color: #5d7077; border-color: #dce3e6; cursor: default; }
+.suppliers section { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; align-items: start; }
+.suppliers section > p { grid-column: 1 / -1; }
+.supplier { overflow-wrap: anywhere; }
+.supplier-heading { justify-content: space-between; margin-bottom: 22px; }
+.supplier h2 { margin: 8px 0 0; }
+.enabled { color: #06665b; background: #e6f5f1; padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 13px; }
+.supplier dl { display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; }
+.supplier dt { color: #54666d; }
+.supplier dd { margin: 6px 0 0; font-weight: 600; }
+.actions { border-top: 1px solid #dce3e6; margin-top: 20px; padding-top: 20px; }
+.suppliers [role=alert] { color: #963624; }
+.suppliers p, .sync-result { margin-top: 12px; }
+.supplier p { font-size: 14px; }
+.sync-result { background: #f1f8f7; padding: 16px; border-radius: 10px; }
+.sync-result p { margin-top: 6px; }
+@media (max-width: 990px) {
+  header nav { gap: 16px; margin-left: 24px; }
+  header nav svg { display: none; }
+}
+@media (max-width: 820px) {
+  .suppliers section { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  header nav { margin: 0; gap: 8px; }
+  .suppliers form, .supplier { padding: 16px; }
+}
+@media (max-width: 410px) {
+  header nav { display: grid; grid-template-columns: 1fr 1fr; }
+  header nav a { padding-block: 9px; }
+}
