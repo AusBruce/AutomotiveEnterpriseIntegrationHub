@@ -49,7 +49,7 @@ Acceptance criteria
 
 Depends on the canonical contract in AEIH-002. Integrates with AEIH-003 and AEIH-005.
 
-Implemented and verified against Azurite. Azure deployment, container provisioning, managed identity verification and lifecycle policy configuration remain part of AEIH-007.
+Implemented and verified against Azurite. Azure deployment, container provisioning, managed identity verification and lifecycle policy configuration remain part of deferred AEIH-007D.
 
 Acceptance criteria
 
@@ -62,7 +62,7 @@ Acceptance criteria
 
 Depends on AEIH-002 through AEIH-004 for the end-to-end sync.
 
-The HTTP routes, request validation, Entra bearer authentication and partner role checks are implemented. Azure App Service authentication and role assignment verification remain part of AEIH-007.
+The HTTP routes, request validation, Entra bearer authentication and partner role checks are implemented. Azure App Service authentication and role assignment verification remain part of deferred AEIH-007D.
 
 Acceptance criteria
 
@@ -73,7 +73,7 @@ Acceptance criteria
 
 ## AEIH-006 — Orchestrate scheduled partner sync in Logic Apps
 
-Partially implemented, deferred. The Technical Lead reports that the standalone OEM-A Logic Apps workflow was manually verified in Azure. Its definition has not yet been added to this repository. Import and review a sanitised definition before claiming reproducibility. Multi-partner orchestration and failure isolation remain unverified. The full workflow depends on AEIH-005 and the managed environment on AEIH-007.
+Partially implemented, deferred. The Technical Lead reports that the standalone OEM-A Logic Apps workflow was manually verified in Azure. Its definition has not yet been added to this repository. Import and review a sanitised definition before claiming reproducibility. Multi-partner orchestration and failure isolation remain unverified. The full workflow depends on AEIH-005 and the managed environment in deferred AEIH-007D.
 
 Acceptance criteria
 
@@ -82,20 +82,151 @@ Acceptance criteria
 - A test run with a failed partner leaves the healthy partner's result intact. Simulated timeout and partial HTTP 200 outcomes reach the expected operational paths.
 - A targeted retry reuses the affected partner's key when recovery is appropriate and does not rerun the successful partner.
 
-## AEIH-007 — Deliver Azure infrastructure and CI/CD
+## AEIH-007 — Continuous integration and delivery
 
-Enables Azure environment checks for AEIH-003 through AEIH-008. Coordinate initial deployment with the Functions entry point and leave scheduling disabled until validation.
+This parent groups four enablers. Track estimates and implementation on the child issues only. The [Sprint 2 sequence](sprint-2-backlog.md#delivery-sequence) adds **13 local points** before run history. The **8 Azure points** remain deferred.
 
-Acceptance criteria
+**Development sequence** — AEIH-011C → AEIH-007A → AEIH-007B → AEIH-007C → AEIH-011D. [PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35) merged into main at `3101ae2`. The next implementation requires separate assignment after this plan is reviewed and merged.
 
-- Environment-parameterized Bicep covers the .NET 10 Functions host, Storage, Logic Apps Consumption, identities and roles, Application Insights, diagnostics and alerts.
-- PR CI builds, tests and validates infrastructure. A protected GitHub Actions deployment uses OIDC, reviews what-if and deploys the Functions artifact and matching workflow definitions.
-- An approved development deployment demonstrates allowed and denied authentication, identity-based storage access, correlation across services, and the rollback procedure.
-- Schedules stay disabled until both mock syncs and a partial-failure workflow smoke test have passed.
+**Local boundary** — 007A–C require no Azure credentials, Azure provisioning, cloud resources or cloud deployments. Run application workloads and tests locally on the developer machine or GitHub Actions runner. Use synthetic data only. No Azure login, live OEM access or deployment secrets. The temporary sandbox in 007C runs the packaged applications on loopback and is removed after each run. The [Azure deployment plan](deployment.md) applies to 007D only. Its scope retains the .NET 10 Functions host, private Storage, disabled Logic Apps schedules, identity assignments, Application Insights, diagnostics and alerts.
+
+**Shared delivery rules** — Follow the [ticket template](templates/jira-ticket.md), [Ready](definition-of-ready.md), [engineering standards](engineering-standards.md), [test strategy](testing-strategy.md), [Git workflow](git-workflow.md) and [Done](definition-of-done.md). Use TDD for new behaviour, including failure paths. Record RED, GREEN and refactor evidence, exact commands, revision, tool versions, run links, warnings, failures, skips, residual risks and rollback steps. Update the runbook. Required checks must pass before submission. Use a dedicated branch and one PR per ticket. Stop for separate review, human acceptance and owner merge before starting the next authorised ticket.
+
+### AEIH-007A — Local CI scripts and GitHub Actions
+
+[Issue #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · AEIH-007A · Enabler · P1 (proposed) · 3 Story Points · Planned · Unassigned
+
+As a contributor, I want the same checks locally and on every push and pull request so I can reproduce failures before review.
+
+**Dependencies** — AEIH-011C ([merged PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35)), AEIH-010 and the existing API contract tests.
+
+**Ready** — Confirm runner support for .NET 10, the Node and npm versions pinned in frontend/package.json, Python 3.11+ and access to the Git history used by the contract tests. Confirm repository Actions are available.
+
+**Business rules**
+
+- Use one documented set of scripts locally and in GitHub Actions. Keep PRs read-only and safe for untrusted contributions. No secret-dependent steps or privileged PR checkout.
+- Preserve the approved ingestion, mock ERP and Operations v1 baselines. Keep the fast checks independent of browsers and running services.
+
+**Acceptance criteria and test cases**
+
+| ID | Given / when / then | Reproducible test and evidence |
+| --- | --- | --- |
+| AC-01 / TC-01 · Clean checkout | Given a checkout without build outputs, running the documented entry point restores locked frontend dependencies and runs all fast checks without manual setup beyond documented prerequisites. | Run twice, once with empty caches. Compare step names and exit codes. Record tool versions and timings. |
+| AC-02 / TC-02 · Backend | Given restored .NET dependencies, build and run both solution test projects. A failed build or test fails the job. | Run `dotnet build AEIH.sln` and `dotnet test AEIH.sln`. In a disposable copy, fail one test and verify a nonzero result. |
+| AC-03 / TC-03 · Frontend | Given the committed lockfile, install with `npm ci --ignore-scripts` in `frontend/`, typecheck TypeScript, run Vitest and build React with Vite. | Run `npm run typecheck`, `npm test` and `npm run build`. Introduce a temporary type error and failing assertion separately. Each must fail CI. Verify the lockfile stays unchanged. |
+| AC-04 / TC-04 · Contracts | Given the approved Git objects and Operations pin, check all three API documents. Missing baselines or unapproved drift fail visibly. | Run `python3 -B tests/backend/test_contracts.py`. Prove a broken copy and a checkout missing the pinned revision fail. Never regenerate the baseline. |
+| AC-05 / TC-05 · Real Actions | Given a branch push and a pull request, GitHub runs the same scripts on `push` and `pull_request` and reports results for the tested revision. | Link real runs for both events, including the PR check. Demonstrate failure propagation and a corrected green revision. Check logs and reports for sensitive data. |
+
+**Out of scope** — Provider integration, Playwright, packaging and deployment.
+
+**References** — [Contract tests](../tests/backend/test_contracts.py) · [Frontend scripts](../frontend/package.json) · [Compatibility policy](api-versioning.md)
+
+**Done** — Document local commands, event triggers, checkout depth, required permissions and failure diagnosis. Attach local output and real run links for both events. A local workflow simulation alone is insufficient.
+
+**Verification evidence** — Pending implementation and review. This is a planning ticket.
+
+### AEIH-007B — Automated integration and end-to-end tests
+
+[Issue #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · AEIH-007B · Enabler · P1 (proposed) · 5 Story Points · Planned · Unassigned
+
+As a reviewer, I want repeatable tests across the browser, APIs, storage and ERP so I can detect failures that isolated tests miss.
+
+**Dependencies** — AEIH-007A accepted and merged. Reuse AEIH-009H, AEIH-009I and the AEIH-011B/C browser fixtures.
+
+**Ready** — Confirm local and CI runner availability of Azurite Blob, Functions Core Tools v4, HTTPS mock ERP with SQLite, Python, OpenSSL, Playwright and Chrome. Identify reserved ports and isolated test paths.
+
+**Business rules**
+
+- Run the existing synthetic harnesses after 007A on pushes and pull requests. Use real loopback providers and temporary test identities. Never call live suppliers or weaken production authentication.
+- Preserve receipt, replay, correlation and partner isolation semantics. Give each run its own resources and bounded readiness checks. Serialize jobs that share fixed ports.
+
+**Acceptance criteria and test cases**
+
+| ID | Given / when / then | Reproducible test and evidence |
+| --- | --- | --- |
+| AC-01 / TC-01 · Storage | Given a fresh runner, start a dedicated Azurite instance, wait for readiness and run the separate storage project. | Run `dotnet test tests/AEIH.Azurite.Tests/AEIH.Azurite.Tests.csproj`. Check lease and ETag races and verify an occupied port fails safely without stopping its owner. |
+| AC-02 / TC-02 · Real hosts | Given local Functions, HTTPS mock ERP and disposable SQLite, sync both OEMs and reconcile persisted records and receipts. | Run `python3 -B tests/backend/acceptance.py` twice to completion. Verify each final PASS after cleanup, including 30 → 50 replacement, restart, negative access and contract checks. |
+| AC-03 / TC-03 · Browser | Given the built frontend and isolated test principals, run Playwright against the real stack and the preview boundary. | From `frontend/` run `npm run test:browser`, `npm run test:live` and `npm run test:suppliers` separately. Check pending versus delivered stock, denied writes, repeated clicks and same-key replay. |
+| AC-04 / TC-04 · Faults | Given an outage or a lost ERP response, distinguish successful ingestion from uncertain delivery. Recovery must preserve identity and produce one business effect. | Use the existing controlled faults. Match original sync and delivery IDs to one receipt. Verify no extra OEM fetch on replay and no cross-partner data. |
+| AC-05 / TC-05 · CI and cleanup | Given success, failure or cancellation, release owned listeners and temporary data. A missing suite, timeout or failed assertion cannot appear green. | Exercise a controlled failing job and interruption. Check ports, temporary paths and a subsequent clean run. Link Actions results, counts and sanitised diagnostics. |
+
+**Out of scope** — New business features, a Docker prerequisite, release packaging or changes to retry policy.
+
+**References** — [Native acceptance](backend-acceptance.md) · [Azurite tests](testing-strategy.md#azurite-verification) · [Browser journeys](../frontend/README.md)
+
+**Done** — Document native and CI reproduction, isolation, timeouts, cleanup and safe failure diagnostics. Attach provider and browser results for a clean rerun and both backend passes.
+
+**Verification evidence** — Pending implementation and review. This is a planning ticket.
+
+### AEIH-007C — Release artifacts and temporary local sandbox deployment
+
+[Issue #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · AEIH-007C · Enabler · P1 (proposed) · 5 Story Points · Planned · Unassigned
+
+As a release engineer, I want to run the actual packaged revision in a temporary sandbox and rehearse rollback so I can catch packaging defects before a release.
+
+**Dependencies** — AEIH-007B accepted and merged. Use a revision that passed 007A and 007B, plus a known-good rollback bundle.
+
+**Ready** — Agree on artifact contents, a known-good comparison revision, compatible disposable data, local smoke probes and cleanup ownership. Document how to bootstrap the first rollback rehearsal.
+
+**Business rules**
+
+- Deployment means unpacking and running artifacts on loopback in a temporary directory on the developer machine or CI runner. Keep configuration and synthetic credentials outside the bundles.
+- Use only tested artifacts. Preserve the previous bundle unchanged and isolate all mutable state. Respect the release policy and the disabled production-preview API proxy.
+
+**Acceptance criteria and test cases**
+
+| ID | Given / when / then | Reproducible test and evidence |
+| --- | --- | --- |
+| AC-01 / TC-01 · Package | Given a tested commit, produce versioned Functions and mock ERP publish outputs and the built React distribution with a revision manifest and checksums. | Inspect the archive inventory and hashes. Reject local settings, test credentials, databases, raw payloads and unexpected files. |
+| AC-02 / TC-02 · Install | Given a new temporary root, verify the manifest and unpack the exact artifacts. Start isolated services with local dependencies and bounded readiness probes. | Launch from the extracted bundle without rebuilding from the checkout. Corrupt one file and confirm verification stops activation. |
+| AC-03 / TC-03 · Smoke | Given the running candidate, check frontend assets, host health, access controls and a synthetic sync through to a verified ERP receipt. | Verify expected authorised and denied responses, scoped inventory, replay and a static UI load. Use approved local test identities outside the artifacts. Preserve the preview access restriction. |
+| AC-04 / TC-04 · Rollback | Given a working baseline, activate the candidate and force a smoke failure. Restore the prior verified bundle and rerun the same probes. | Record both revision IDs, the failing probe, restored identity and data checks. Fail the candidate job even after successful recovery. Report a failed rollback separately. |
+| AC-05 / TC-05 · Cleanup | Given success, failure or cancellation, remove only the sandbox resources created by the run and keep sanitised evidence. | Exercise all three exits. Check for leftover processes, ports, temporary settings and data. Confirm an unrelated sentinel survives and a fresh run works. |
+
+**Out of scope** — Public releases, tags, persistent environments, external endpoints and Azure deployment. Release approval remains separate after AEIH-012.
+
+**References** — [Release policy](api-versioning.md#release-management) · [Functions boundary](api-contracts.md) · [ERP receipts](erp-api-contracts.md) · [Local access](../frontend/README.md)
+
+**Done** — Attach the artifact inventory, checksums, smoke evidence, rollback transcript and cleanup results. Document reproduction and recovery without publishing a release.
+
+**Verification evidence** — Pending implementation and review. This is a planning ticket.
+
+### AEIH-007D — Future Azure deployment with Bicep, OIDC and protected environments
+
+[Issue #39](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/39) · AEIH-007D · Enabler · P2 (proposed) · 8 Story Points · Deferred · Unassigned
+
+As the environment owner, I want reviewed infrastructure and identity-based deployments so I can control access, cost and recovery for a future Azure environment.
+
+**Dependencies** — AEIH-007C accepted and merged, an approved target architecture and explicit owner authorisation to resume cloud work. Coordinate workflow definitions with AEIH-006 and readiness drills with AEIH-008. Independent of AEIH-011D.
+
+**Ready** — Cloud work is paused. Before selection, confirm environment owners, region, supported hosting plan, budget, role boundaries, approved partner configuration, release artifact and rollback plan. Provisioning and deployment each require separate approval.
+
+**Business rules**
+
+- Keep all Azure work deferred. This ticket grants no authority to create resources, configure identities, use credentials or deploy. Never require this ticket for 007A–C or 011D.
+- When separately authorised, use protected GitHub environments, trusted refs, scoped OIDC federation and least-privilege managed identities. Keep schedules off pending explicit validation and sign-off.
+
+**Acceptance criteria and test cases**
+
+| ID | Given / when / then | Reproducible test and evidence |
+| --- | --- | --- |
+| AC-01 / TC-01 · Infrastructure | Given approved environment parameters, validate modular Bicep covering Functions, private storage, identities, role assignments, Logic Apps and monitoring. | Lint and validate templates and sanitised workflow definitions. Reject missing parameters and public storage. Document retention, environment separation and cost controls. |
+| AC-02 / TC-02 · Identity | Given a protected target, only an authorised ref and approved job may request an OIDC deployment identity. Separate runtime and deployment access. | Check that untrusted PRs and unapproved jobs cannot deploy. Verify scoped permissions, reviewer controls and absence of long-lived credentials. |
+| AC-03 / TC-03 · Provisioning gate | Given an authorised environment review, record the Bicep what-if and block unexpected deletions, privilege expansion or unreviewed changes. | Demonstrate a blocked change. Apply only a reviewed plan with explicit provisioning approval. Record the approved scope and verify resulting access. |
+| AC-04 / TC-04 · Deployment gate | Given separate deployment approval, deploy the verified revision and matching configuration to the protected target with schedules disabled. | Reject a mismatched package or missing approval. Verify allowed and denied calls, managed-identity access, archive correlation, deduplication and telemetry in the approved environment. |
+| AC-05 / TC-05 · Recovery | Given a failed smoke probe, stop promotion, restore the approved previous revision and preserve durable evidence. | Rehearse rollback and verify health, retained data and disabled schedules. Before schedule approval, verify both approved mock suppliers and a partial workflow failure. Hand off the runbook to AEIH-008. |
+
+**Out of scope** — Current sprint execution, automatic schedule activation, unapproved changes and production rollout.
+
+**References** — [Deployment plan](deployment.md) · [Workflow design](workflows/inventory-sync.md) · [Operations runbook](operations/runbook.md)
+
+**Done** — Only after future authorisation, attach sanitised Bicep validation, what-if, identity and approval records, protected workflow runs, smoke checks and rollback evidence. Unavailable environment checks remain pending.
+
+**Verification evidence** — Pending implementation and review. This is a planning ticket.
 
 ## AEIH-008 — Verify operational readiness
 
-Depends on AEIH-003 through AEIH-007.
+Depends on AEIH-003 through AEIH-007, including the deferred Azure environment in AEIH-007D.
 
 Acceptance criteria
 
@@ -112,7 +243,7 @@ Acceptance criteria
 
 As an operator, I want to trace a supplier sync from its HTTP request to the ERP receipt so I can locate delays, diagnose failures and verify recovery without opening business payloads.
 
-**Scope** — Extend the [existing conditional OpenTelemetry registration](../src/AEIH.Functions/Program.cs) in the .NET isolated Azure Functions worker. Reuse the Azure Monitor exporter for Application Insights. AEIH-007 owns infrastructure and AEIH-008 owns operational readiness drills. This ticket covers instrumentation, investigation and verification. Preserve [API correlation and idempotency](api-contracts.md), [operations access](operations-v1.md) and [ERP delivery semantics](workflows/erp-delivery.md).
+**Scope** — Extend the [existing conditional OpenTelemetry registration](../src/AEIH.Functions/Program.cs) in the .NET isolated Azure Functions worker. Reuse the Azure Monitor exporter for Application Insights. AEIH-007D owns Azure infrastructure and AEIH-008 owns operational readiness drills. This ticket covers instrumentation, investigation and verification. Preserve [API correlation and idempotency](api-contracts.md), [operations access](operations-v1.md) and [ERP delivery semantics](workflows/erp-delivery.md).
 
 **Ready** — After the start gate, inventory the HTTP, messaging, storage and ERP boundaries actually in use. Agree on telemetry fields, sampling, volume and cost limits, synthetic fixtures and a verification environment. Follow the [Definition of Ready](definition-of-ready.md).
 

@@ -14,11 +14,28 @@
 | Optional local infrastructure | 013 5 | 5 |
 | Acceptance | 012 5 | 5 |
 
-**Refinement recommendations.** Split AEIH-009C (five routes plus write races) and AEIH-009I (history, authorisation, settings, inspection and recovery) into reviewable increments. If retained whole, propose 13 each. Consider 8 each for 009H (multi-host fault injection), 013 (three image builds and persistent networking) and 012 (browser recovery plus release evidence). This would total 121 if adopted. Keep other estimates for now. Revisit 010 if coverage and host setup expand. No new child IDs are assigned.
+**Refinement recommendations.** Split AEIH-009C (five routes plus write races) and AEIH-009I (history, authorisation, settings, inspection and recovery) into reviewable increments. If retained whole, propose 13 each. Consider 8 each for 009H (multi-host fault injection), 013 (three image builds and persistent networking) and 012 (browser recovery plus release evidence). This would total 121 if adopted. Keep other estimates for now. Revisit 010 if coverage and host setup expand. These baseline recommendations assign no new child IDs.
 
 ## Dependencies and evidence
 
 AEIH-009B needs the approved [schema](erp-database-design.md), EF Core 10 provider and design tools, ignored writable path, local HTTPS certificate and synthetic credentials. See [startup](../README.md#run-the-mock-erp-locally). It requires neither Azure nor Docker. AEIH-013 is independent of the native release gate. Pending evidence below is a collection plan.
+
+## Delivery sequence
+
+**AEIH-011C → AEIH-007A → AEIH-007B → AEIH-007C → AEIH-011D**
+
+[PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35) merged at `3101ae2`. Each subsequent ticket requires its own assignment, tests, PR, human review and owner merge before the next starts. AEIH-007D is outside this sequence and does not block AEIH-011D. See [AEIH-007 in the foundation backlog](backlog.md#aeih-007--continuous-integration-and-delivery) for the complete business rules, acceptance criteria, test cases and completion requirements.
+
+007A–C require no Azure credentials, Azure provisioning, cloud resources or cloud deployments. Run application workloads and tests locally on the developer machine or GitHub Actions runner. Use synthetic data only. No Azure login, live OEM access or deployment secrets. Docker remains optional. Use the existing native test stack.
+
+| Ticket | SP | Depends on | Acceptance evidence to collect |
+| --- | ---: | --- | --- |
+| [AEIH-007A](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · Planned | 3 | 011C, 010 | Local CI scripts and real GitHub Actions runs on `push` and `pull_request`. Show .NET, TypeScript, Vitest, React build and API contract checks, including a failing case. |
+| [AEIH-007B](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · Planned | 5 | 007A, 009H/I, 011B/C | Isolated Azurite, Functions, mock ERP, SQLite and Playwright runs. Verify authorisation, replay, recovery, repeatability and cleanup. |
+| [AEIH-007C](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · Planned | 5 | 007B | Verify versioned artifacts in a temporary loopback sandbox. Exercise smoke tests, forced failure, rollback and cleanup. No tags or release publication. |
+| [AEIH-007D](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/39) · Deferred | 8 | 007C and future cloud authorisation | Future Bicep validation, OIDC, protected environments, reviewed what-if, smoke tests and rollback. Azure provisioning and deployment each need separate approval. |
+
+The 13 local points are a separate addition to the original estimate. Including them would give 115 points with optional Docker or 110 without it. The 8 deferred points are excluded from both figures. The parent carries no extra points.
 
 ## AEIH-009 — End-to-end ERP integration
 
@@ -184,7 +201,7 @@ As an operator, I want to view persisted supplier availability so I can verify a
 
 ### AEIH-011C — Supplier management
 
-Story · P1 · 5 points · In Review · Depends on 011A, 009I.
+Story · P1 · 5 points · PR #35 merged · Depends on 011A, 009I.
 
 As an operator, I want to manage registered suppliers and trigger sync so I can control supplier activity.
 
@@ -197,7 +214,7 @@ As an operator, I want to manage registered suppliers and trigger sync so I can 
 
 ### AEIH-011D — Run history
 
-Story · P1 · 3 points · Not started · Depends on 011A, 009I.
+Story · P1 · 3 points · Not started · Depends on 011A, 009I. Scheduled after 007C is accepted and merged.
 
 As an operator, I want to filter integration history so I can locate affected runs.
 
