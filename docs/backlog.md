@@ -84,27 +84,30 @@ Acceptance criteria
 
 ## AEIH-007 — Continuous integration and delivery
 
-This parent groups four enablers. Track estimates and implementation on the child issues only. The [Sprint 2 sequence](sprint-2-backlog.md#delivery-sequence) adds **13 local points** before run history. The **8 Azure points** remain deferred.
+This parent groups five enablers. Track estimates and implementation on the child issues only. The [Sprint 2 sequence](sprint-2-backlog.md#delivery-sequence) adds **13 local points** before run history. The **8 Azure points** and **2 hosted validation points** remain deferred.
 
-**Development sequence** — AEIH-011C → AEIH-007A → AEIH-007B → AEIH-007C → AEIH-011D. [PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35) merged into main at `3101ae2`. The next implementation requires separate assignment after this plan is reviewed and merged.
+**Development sequence** — AEIH-011C → AEIH-007A → AEIH-007B → AEIH-007C → AEIH-011D. [PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35) merged into main at `3101ae2`. 007E is outside the delivery sequence and does not block 007B–D or later business work.
 
 **Local boundary** — 007A–C require no Azure credentials, Azure provisioning, cloud resources or cloud deployments. Run application workloads and tests locally on the developer machine or GitHub Actions runner. Use synthetic data only. No Azure login, live OEM access or deployment secrets. The temporary sandbox in 007C runs the packaged applications on loopback and is removed after each run. The [Azure deployment plan](deployment.md) applies to 007D only. Its scope retains the .NET 10 Functions host, private Storage, disabled Logic Apps schedules, identity assignments, Application Insights, diagnostics and alerts.
 
 **Shared delivery rules** — Follow the [ticket template](templates/jira-ticket.md), [Ready](definition-of-ready.md), [engineering standards](engineering-standards.md), [test strategy](testing-strategy.md), [Git workflow](git-workflow.md) and [Done](definition-of-done.md). Use TDD for new behaviour, including failure paths. Record RED, GREEN and refactor evidence, exact commands, revision, tool versions, run links, warnings, failures, skips, residual risks and rollback steps. Update the runbook. Required checks must pass before submission. Use a dedicated branch and one PR per ticket. Stop for separate review, human acceptance and owner merge before starting the next authorised ticket.
 
-### AEIH-007A — Local CI scripts and GitHub Actions
+### AEIH-007A — Local CI and automated pre-push validation
 
-[Issue #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · AEIH-007A · Enabler · P1 (proposed) · 3 Story Points · Planned · Unassigned
+[Issue #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · AEIH-007A · Enabler · P1 (proposed) · 3 Story Points · [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41)
 
-As a contributor, I want the same checks locally and on every push and pull request so I can reproduce failures before review.
+As a contributor, I want automated local checks on the commits I push so a broken revision cannot pass because of an unrelated checkout.
+
+The owner approved a local CI scope for [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41). Original AC-01 through AC-04 remain required. Original AC-05 / TC-05 (real Actions execution, failure and recovery, log review and run links) moved to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) after the account billing restriction blocked startup. Keep the existing workflow enabled. This exception covers only 007A hosted execution.
 
 **Dependencies** — AEIH-011C ([merged PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35)), AEIH-010 and the existing API contract tests.
 
-**Ready** — Confirm runner support for .NET 10, the Node and npm versions pinned in frontend/package.json, Python 3.11+ and access to the Git history used by the contract tests. Confirm repository Actions are available.
+**Ready** — Use a full Git clone, .NET 10, pinned Node/npm, Python 3.11+ and disposable local Git fixtures on macOS or Linux.
 
 **Business rules**
 
 - Use one documented set of scripts locally and in GitHub Actions. Keep PRs read-only and safe for untrusted contributions. No secret-dependent steps or privileged PR checkout.
+- Install a version-controlled pre-push hook idempotently. Reuse scripts/fast_ci.py, validate each distinct outgoing commit tip in isolation and fail closed. Preserve the working tree and existing hooks. Document installation, verification, troubleshooting and removal.
 - Preserve the approved ingestion, mock ERP and Operations v1 baselines. Keep the fast checks independent of browsers and running services.
 
 **Acceptance criteria and test cases**
@@ -115,15 +118,32 @@ As a contributor, I want the same checks locally and on every push and pull requ
 | AC-02 / TC-02 · Backend | Given restored .NET dependencies, build and run both solution test projects. A failed build or test fails the job. | Run `dotnet build AEIH.sln` and `dotnet test AEIH.sln`. In a disposable copy, fail one test and verify a nonzero result. |
 | AC-03 / TC-03 · Frontend | Given the committed lockfile, install with `npm ci --ignore-scripts` in `frontend/`, typecheck TypeScript, run Vitest and build React with Vite. | Run `npm run typecheck`, `npm test` and `npm run build`. Introduce a temporary type error and failing assertion separately. Each must fail CI. Verify the lockfile stays unchanged. |
 | AC-04 / TC-04 · Contracts | Given the approved Git objects and Operations pin, check all three API documents. Missing baselines or unapproved drift fail visibly. | Run `python3 -B tests/backend/test_contracts.py`. Prove a broken copy and a checkout missing the pinned revision fail. Never regenerate the baseline. |
-| AC-05 / TC-05 · Real Actions | Given a branch push and a pull request, GitHub runs the same scripts on `push` and `pull_request` and reports results for the tested revision. | Link real runs for both events, including the PR check. Demonstrate failure propagation and a corrected green revision. Check logs and reports for sensitive data. |
+| AC-05 / TC-05 · Transferred | Hosted execution is deferred to [#42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42). | Preserve historical run links. No hosted pass is claimed. |
+
+**Revised local acceptance** — L-01 through L-12 map to the owner's revised AC-01 through AC-12. Original IDs above retain their historical meaning.
+
+| ID | Requirement | Verification |
+| --- | --- | --- |
+| L-01 | Reusable local CI passes. | Run `python3 -B scripts/fast_ci.py` with cold and warm caches. Check tool versions, suite counts, coverage, timings and exits. |
+| L-02 | A good push succeeds. | Install the tracked hook and push a clean commit to a disposable bare remote. Compare object IDs. |
+| L-03 | Build errors stop the push. | Commit a synthetic compiler error and expect nonzero exit. |
+| L-04 | Failed tests stop the push. | Commit a failing assertion and verify the failed test and nonzero exit. |
+| L-05 | Rejection preserves remote state. | Compare remote refs before and after failures, including a mixed push with a deletion. |
+| L-06 | A corrected commit succeeds. | Fix the fixture, commit and retry normally. Verify the new remote tip. |
+| L-07 | Installation is repeatable and safe. | Install twice. Check repository-local configuration and refusal to shadow existing hooks or conflicting paths. |
+| L-08 | Only outgoing commits determine results. | Test staged and unstaged repairs, a dirty unrelated checkout, multiple tips, annotated tags and deletion-only pushes. Preserve the index and files. Reject recursion. |
+| L-09 | Keep the existing Actions configuration enabled. | Compare the workflow to `f7d7f62` and review both triggers and permissions. |
+| L-10 | No Azure deployment or cloud credentials. | Run local tests using synthetic data and a file-based Git remote. |
+| L-11 | Preserve application functionality. | Run solution, contract and frontend regressions and check for application or baseline changes. |
+| L-12 | Separate and link hosted validation. | Verify #42, #36, both backlogs and PR #41 reference the approved split. |
 
 **Out of scope** — Provider integration, Playwright, packaging and deployment.
 
 **References** — [Contract tests](../tests/backend/test_contracts.py) · [Frontend scripts](../frontend/package.json) · [Compatibility policy](api-versioning.md)
 
-**Done** — Document local commands, event triggers, checkout depth, required permissions and failure diagnosis. Attach local output and real run links for both events. A local workflow simulation alone is insufficient.
+**Done** — Pass the local gates and document installation, verification, failure recovery and removal in the [runbook](operations/runbook.md#fast-ci). Report hosted status separately.
 
-**Verification evidence** — Pending implementation and review. This is a planning ticket.
+**Verification evidence** — [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41) retains the initial results and records local acceptance. See [original blocker](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36#issuecomment-7908594452).
 
 ### AEIH-007B — Automated integration and end-to-end tests
 
@@ -223,6 +243,44 @@ As the environment owner, I want reviewed infrastructure and identity-based depl
 **Done** — Only after future authorisation, attach sanitised Bicep validation, what-if, identity and approval records, protected workflow runs, smoke checks and rollback evidence. Unavailable environment checks remain pending.
 
 **Verification evidence** — Pending implementation and review. This is a planning ticket.
+
+### AEIH-007E — GitHub-Hosted CI Validation and Recovery
+
+[Issue #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) · AEIH-007E · Enabler · P2 (proposed) · 2 Story Points (estimate) · Deferred · Externally blocked · Unassigned
+
+**User story**
+As a contributor, I want verified GitHub-hosted checks on pushes and pull requests so reviewers can trust the outcome for each revision.
+
+**Business value**
+Detect runner drift and failed gates before integration while keeping local development independent of runner availability.
+
+**Scope and dependencies**
+The owner transferred original AC-05 / TC-05 from [AEIH-007A #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) and [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41). Reuse the existing fast workflow and local entry point. An account-level billing restriction prevented runner startup. Defer execution until hosted access is restored and the owner assigns this ticket. This is no prerequisite for 007B–D or later business development.
+
+**Technical requirements and business rules**
+Keep the same fast checks on push and pull_request, full contract history, pinned actions, matching toolchains, read-only contents access and no persisted checkout credentials. Use unprivileged hosted runners with synthetic data. Do not expose secrets, upload raw payloads or require Azure access. Use an isolated test revision on the assigned branch for failure injection.
+
+**Acceptance criteria and test cases**
+
+| ID | Acceptance criterion | Test and evidence |
+| --- | --- | --- |
+| AC-01 / TC-01 | A hosted runner starts and checks out the intended revision. | Inspect event filters, job permissions, pins, depth and cache settings. Confirm the first step runs, the expected Git object exists and checkout credentials are absent. |
+| AC-02 / TC-02 | A branch push runs the shared entry point to completion. | Push a clean candidate. Record head SHA, run URL, runner, versions, step results, test totals, coverage and duration. |
+| AC-03 / TC-03 | A pull request independently runs the same checks. | Open or update the ticket PR. Verify the event, head and tested merge SHA, check conclusion and run URL. Compare commands, tool pins, results and exit codes with a local run of the tested revision. Explain differences. |
+| AC-04 / TC-04 | A controlled failure reaches the job result. | Use a disposable shallow clone missing the contract pin or a synthetic failing assertion. Record the failing command, nonzero exit, skipped downstream work, failed check and URL. A startup failure cannot demonstrate propagation. |
+| AC-05 / TC-05 | A correction restores both event checks. | Remove the fault. Verify local exit 0, both green runs on the corrected head and matching results. Inspect success and failure logs, summaries and any artifacts for sensitive data. Attach sanitised evidence for every run. |
+
+**Failure scenarios**
+If scheduling, checkout or tool setup fails, capture the annotation and keep the ticket blocked. Investigate unexpected passes, mismatched revisions, missing suites or parity gaps before acceptance. Restrict and escalate any sensitive output without copying it to the ticket.
+
+**Definition of Done**
+Record actual event and job links, revisions, timing, local comparison, red and corrected green evidence, warnings, skips, security review and recovery instructions. Update the runbook, follow repository TDD and submission rules and obtain independent review, owner acceptance and manual merge.
+
+**Out of scope**
+Billing changes, protection changes, privileged execution, new application features, provider or browser automation, packaging and Azure provisioning or deployment.
+
+**Historical evidence**
+[Failure probe](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/50775976762), [push](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/50776536193) and [PR](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/50776746241) stopped before checkout. Hosted acceptance remains unverified.
 
 ## AEIH-008 — Verify operational readiness
 

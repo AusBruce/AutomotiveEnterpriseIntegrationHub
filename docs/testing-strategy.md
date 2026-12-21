@@ -15,6 +15,14 @@ Use a local Azure Storage emulator where it supports the specific conditional-wr
 
 In CI, run `dotnet build AEIH.sln` and `dotnet test AEIH.sln`. Publish test results and coverage. Keep cloud smoke tests separate from deterministic PR checks. Use [backlog acceptance criteria](backlog.md) to trace behaviour to tickets.
 
+## Local CI and push validation
+
+Run `python3 -B scripts/fast_ci.py` as described in the [CI runbook](operations/runbook.md#fast-ci). It includes `python3 -B tests/ci/test_pre_push.py`, which uses disposable Git repositories and a small substitute runner to exercise real push transport without recursively running the suite. Verify idempotent installation, conflict refusal, independent ref tips, tag deduplication, mixed deletion, dirty files, staged repairs and recursive invocation.
+
+For hook changes, also use a disposable full clone and a local bare receiver with the real runner. Push a passing commit, then commit a compiler error and separately a failing test. Attempt each push with a local repair left uncommitted. Compare `git ls-remote` before and after both rejections, verify the checkout and index remain intact, then commit the correction and verify the receiver advances. Record timings and exit codes. Never send the fault commits to a shared remote.
+
+[AEIH-007A #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) retains local and configuration checks. Hosted runner parity, negative controls, recovery and log inspection moved to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42). Record unavailable runs as such.
+
 ## Backend acceptance
 
 Use the [native runbook](backend-acceptance.md#reproduce) for authenticated HTTP verification. After the solution and separate Azurite regressions, run `python3 -B tests/backend/acceptance.py` twice from the root. Each invocation owns a fresh local backend. A missing prerequisite, assertion failure, redaction failure or incomplete run blocks submission.

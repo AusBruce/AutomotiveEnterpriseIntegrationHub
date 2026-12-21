@@ -4,6 +4,29 @@
 
 [AEIH-007A](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) runs on a developer machine or a hosted Ubuntu runner. Start with a full Git clone, .NET 10 SDK, Python 3.11+, Node 24.24.0 and npm 11.21.3. Allow access to NuGet and npm for restores. If using nvm, select the version from [frontend/.nvmrc](../../frontend/.nvmrc) in the same shell. Check both versions against [package.json](../../frontend/package.json). Use a clean checkout with synthetic fixtures and no local credentials.
 
+### Install and check the hook
+
+On macOS or Linux use Git 2.39+ and a trusted checkout. From the repository root, run the [installer](../../scripts/install_hooks.py) after each fresh clone. Repeat safely to verify installation.
+
+```sh
+python3 -B scripts/install_hooks.py
+git config --show-origin --get-all core.hooksPath
+git rev-parse --git-path hooks/pre-push
+test -x .githooks/pre-push
+```
+
+Expect one repository-local value `.githooks` and the executable [pre-push hook](../../.githooks/pre-push). The relative path resolves in the pushing worktree. Local config is shared by linked worktrees, so verify the hook exists on the active branch before pushing. Git does not install hooks on clone. The installer stops on conflicting paths or existing active hooks. Inspect the reported configuration and coordinate any migration with the hook owner. Never overwrite a developer's hooks.
+
+A normal push checks each distinct outgoing commit tip once, including annotated tags that resolve to commits. It skips deletions and rejects non-commit objects. The hook uses a disposable local clone with shared Git objects and a detached checkout for each tip. The working tree, index and ignored settings stay outside validation. A failure blocks the entire push. Only push trusted commits because CI executes their scripts. Budget temporary disk space for one build and allow time for dependency restores.
+
+### Diagnose a blocked push
+
+Check the printed commit, failing command, exit code and elapsed time. Inspect the revision with `git show <commit>`. Activate the pinned tools in the shell or Git client that launches the push. If needed, use `nvm use` in `frontend/` before returning to the root. Check available disk space and registry access. Do not push from a CI step. Commit repairs and retry the original push normally. Never use `--no-verify` or disable hooks to avoid failures.
+
+For permanent removal during decommissioning, confirm the one local value above, then use `git config --local --unset core.hooksPath '^\.githooks$'`. Recheck the effective path. This restores Git's prior hook lookup and leaves hook files intact.
+
+### Run the checks directly
+
 From the repository root run the [shared entry point](../../scripts/fast_ci.py).
 
 ```sh
@@ -16,12 +39,14 @@ Find the first failing command in the log. Reproduce it in the indicated directo
 
 | Where | Commands and diagnosis |
 | --- | --- |
-| Root | `python3 -B tests/ci/test_fast_ci.py` checks orchestration and exit handling. Correct local Node or npm mismatches before restoring. |
+| Root | `python3 -B tests/ci/test_fast_ci.py` checks orchestration and exit handling. Run `python3 -B tests/ci/test_pre_push.py` to isolate hook and installer failures. Correct local Node or npm mismatches before restoring. |
 | Root | `python3 -B tests/backend/test_contracts.py` compares ingestion and mock ERP to Git revision `da9c7834aa3e8bcc16a5c4445acef459f9cc1d6f` and checks the Operations pin. Keep checkout depth 0 for full history. For a shallow clone run `git fetch --unshallow origin`. Investigate drift under the [compatibility policy](../api-versioning.md). Never regenerate the pins to pass CI. |
 | Root | `dotnet build AEIH.sln` restores and compiles. `dotnet test AEIH.sln` runs the application and mock ERP suites. The entry point uses a single MSBuild node (`-m:1`), builds with `--disable-build-servers` to avoid worker reuse, then tests with `--no-build` and the SDK Cobertura collector. Inspect restore errors or the first failing assertion. |
 | frontend | `npm ci --ignore-scripts` replaces node_modules from the committed lockfile. Resolve manifest mismatches through review. Run `npm run typecheck`, `npm test` and `npm run build` for TypeScript, Vitest and Vite. Check `git diff --exit-code -- package-lock.json` afterwards. |
 
-To verify a correction, compare the two event runs for that revision and check the logs for sensitive output before sharing evidence. To roll back, revert the CI change through review and run the underlying commands manually. No data migration or application rollback is required.
+For 007A only, hosted execution acceptance moved to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) after an external account billing restriction prevented startup. A triggered job with zero steps supplies no test evidence. Record the annotation and run link. Keep the workflow enabled and report local results separately.
+
+When hosted access is available, compare the two event runs for that revision and check the logs for sensitive output before sharing evidence. To roll back, remove the local configuration as above, revert the CI change through review and run the underlying commands manually. No data migration or application rollback is required.
 
 ## Deployed platform
 

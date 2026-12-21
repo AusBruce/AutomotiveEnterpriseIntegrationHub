@@ -30,7 +30,7 @@ class FastCiTests(unittest.TestCase):
                 self.assertIn(tool, self.errors.getvalue())
 
     def test_failed_step_stops_pipeline_and_preserves_status(self):
-        for command in ("test_contracts.py", "build AEIH.sln", "test AEIH.sln",
+        for command in ("test_pre_push.py", "test_contracts.py", "build AEIH.sln", "test AEIH.sln",
                         "ci --ignore-scripts", "run typecheck", "npm test", "run build"):
             with self.subTest(command=command):
                 calls = []

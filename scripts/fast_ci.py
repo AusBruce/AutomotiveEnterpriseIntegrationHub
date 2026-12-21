@@ -29,6 +29,7 @@ def main():
         steps = [
             (ROOT, ["dotnet", "--version"]),
             (ROOT, ["python3", "-B", "tests/ci/test_fast_ci.py"]),
+            (ROOT, ["python3", "-B", "tests/ci/test_pre_push.py"]),
             (ROOT, ["python3", "-B", "tests/backend/test_contracts.py"]),
             (ROOT, ["dotnet", "build", "AEIH.sln", "--disable-build-servers", "-m:1"]),
             (ROOT, ["dotnet", "test", "AEIH.sln", "--no-build", "-m:1",

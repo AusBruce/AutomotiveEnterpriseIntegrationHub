@@ -24,18 +24,19 @@ AEIH-009B needs the approved [schema](erp-database-design.md), EF Core 10 provid
 
 **AEIH-011C → AEIH-007A → AEIH-007B → AEIH-007C → AEIH-011D**
 
-[PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35) merged at `3101ae2`. Each subsequent ticket requires its own assignment, tests, PR, human review and owner merge before the next starts. AEIH-007D is outside this sequence and does not block AEIH-011D. See [AEIH-007 in the foundation backlog](backlog.md#aeih-007--continuous-integration-and-delivery) for the complete business rules, acceptance criteria, test cases and completion requirements.
+[PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35) merged at `3101ae2`. Each subsequent ticket requires its own assignment, tests, PR, human review and owner merge before the next starts. AEIH-007D and 007E stay outside this sequence. 007E does not block 007B–D or later business development. See [AEIH-007 in the foundation backlog](backlog.md#aeih-007--continuous-integration-and-delivery) for the complete business rules, acceptance criteria, test cases and completion requirements.
 
 007A–C require no Azure credentials, Azure provisioning, cloud resources or cloud deployments. Run application workloads and tests locally on the developer machine or GitHub Actions runner. Use synthetic data only. No Azure login, live OEM access or deployment secrets. Docker remains optional. Use the existing native test stack.
 
 | Ticket | SP | Depends on | Acceptance evidence to collect |
 | --- | ---: | --- | --- |
-| [AEIH-007A](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · Planned | 3 | 011C, 010 | Local CI scripts and real GitHub Actions runs on `push` and `pull_request`. Show .NET, TypeScript, Vitest, React build and API contract checks, including a failing case. |
+| [AEIH-007A](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) | 3 | 011C, 010 | Local CI, isolated pre-push validation, installation, failure recovery and preserved Actions configuration. The owner moved original AC-05 / TC-05 to #42. |
 | [AEIH-007B](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · Planned | 5 | 007A, 009H/I, 011B/C | Isolated Azurite, Functions, mock ERP, SQLite and Playwright runs. Verify authorisation, replay, recovery, repeatability and cleanup. |
 | [AEIH-007C](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · Planned | 5 | 007B | Verify versioned artifacts in a temporary loopback sandbox. Exercise smoke tests, forced failure, rollback and cleanup. No tags or release publication. |
 | [AEIH-007D](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/39) · Deferred | 8 | 007C and future cloud authorisation | Future Bicep validation, OIDC, protected environments, reviewed what-if, smoke tests and rollback. Azure provisioning and deployment each need separate approval. |
+| [AEIH-007E](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) · Deferred | 2 | 007A workflow, restored runner access | Account billing restriction. Verify hosted push and PR runs, failure propagation, recovery, permissions, logs and local parity for #36. |
 
-The 13 local points are a separate addition to the original estimate. Including them would give 115 points with optional Docker or 110 without it. The 8 deferred points are excluded from both figures. The parent carries no extra points.
+The 13 local points are a separate addition to the original estimate. Including them would give 115 points with optional Docker or 110 without it. The 8 Azure and 2 hosted validation points are excluded from both figures. The parent carries no extra points.
 
 ## AEIH-009 — End-to-end ERP integration
 
