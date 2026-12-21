@@ -17,6 +17,8 @@ See the [mapping contract](docs/api-contracts.md#oem-field-mapping) for the comp
 
 ## Work locally
 
+For the same fast checks as GitHub Actions, follow the [CI prerequisites and troubleshooting guide](docs/operations/runbook.md#fast-ci) and run `python3 -B scripts/fast_ci.py` at the repository root. No application host, browser or Azure account is required.
+
 Use the .NET 10 SDK. Install Azure Functions Core Tools v4 when you need to run the Functions host locally.
 
 ```sh

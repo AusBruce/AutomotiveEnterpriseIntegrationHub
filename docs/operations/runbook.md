@@ -1,5 +1,30 @@
 # Operations runbook
 
+## Fast CI
+
+[AEIH-007A](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) runs on a developer machine or a hosted Ubuntu runner. Start with a full Git clone, .NET 10 SDK, Python 3.11+, Node 24.24.0 and npm 11.21.3. Allow access to NuGet and npm for restores. If using nvm, select the version from [frontend/.nvmrc](../../frontend/.nvmrc) in the same shell. Check both versions against [package.json](../../frontend/package.json). Use a clean checkout with synthetic fixtures and no local credentials.
+
+From the repository root run the [shared entry point](../../scripts/fast_ci.py).
+
+```sh
+python3 -B scripts/fast_ci.py
+```
+
+The [workflow](../../.github/workflows/fast-ci.yml) runs on push and pull_request. For a PR, check the head revision in GitHub and the tested merge commit in the checkout log. It uses a fresh hosted runner, pinned actions, read-only contents permission, no persisted checkout credentials and no shared package cache. Keep fork code on the unprivileged pull_request event. Never supply secrets, Azure access, live suppliers or self-hosted runners. Provider and browser checks run separately.
+
+Find the first failing command in the log. Reproduce it in the indicated directory, correct the cause, then rerun the full entry point. Check that both solution suites and Vitest reported tests. The job log includes timings, test totals and the collector's line coverage. Temporary coverage files are removed after the run. The [maintenance metric](../engineering-maintenance.md#coverage) uses a separate source filter.
+
+| Where | Commands and diagnosis |
+| --- | --- |
+| Root | `python3 -B tests/ci/test_fast_ci.py` checks orchestration and exit handling. Correct local Node or npm mismatches before restoring. |
+| Root | `python3 -B tests/backend/test_contracts.py` compares ingestion and mock ERP to Git revision `da9c7834aa3e8bcc16a5c4445acef459f9cc1d6f` and checks the Operations pin. Keep checkout depth 0 for full history. For a shallow clone run `git fetch --unshallow origin`. Investigate drift under the [compatibility policy](../api-versioning.md). Never regenerate the pins to pass CI. |
+| Root | `dotnet build AEIH.sln` restores and compiles. `dotnet test AEIH.sln` runs the application and mock ERP suites. The entry point uses a single MSBuild node (`-m:1`), builds with `--disable-build-servers` to avoid worker reuse, then tests with `--no-build` and the SDK Cobertura collector. Inspect restore errors or the first failing assertion. |
+| frontend | `npm ci --ignore-scripts` replaces node_modules from the committed lockfile. Resolve manifest mismatches through review. Run `npm run typecheck`, `npm test` and `npm run build` for TypeScript, Vitest and Vite. Check `git diff --exit-code -- package-lock.json` afterwards. |
+
+To verify a correction, compare the two event runs for that revision and check the logs for sensitive output before sharing evidence. To roll back, revert the CI change through review and run the underlying commands manually. No data migration or application rollback is required.
+
+## Deployed platform
+
 Use this procedure once the platform is deployed. Integration operations owns triage. Escalate upstream and schema issues to the OEM owner, deployment or identity issues to the Azure platform owner, and repeated processing failures to the AEIH application owner.
 
 ## Triage
