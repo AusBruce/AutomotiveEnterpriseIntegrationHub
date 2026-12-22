@@ -1,6 +1,6 @@
 # Deployment
 
-[Fast CI and pre-push validation](operations/runbook.md#fast-ci) need no deployment identity or cloud resources. Keep the read-only Actions workflow enabled. Hosted validation for 007A is deferred to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42). Future Azure delivery stays under 007D with separate provisioning and deployment approvals.
+[Fast CI and pre-push validation](operations/runbook.md#fast-ci) need no deployment identity or cloud resources. Keep the read-only Actions workflow enabled. Hosted validation for 007A and 007B is deferred to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42). Future Azure delivery stays under 007D with separate provisioning and deployment approvals.
 
 This is the planned deployment process for AEIH-007. Select an approved region and validate .NET 10 support, identity configuration and HTTP limits for the Functions hosting plan before committing the Bicep parameters. Linux Flex Consumption is the proposed starting plan. Workflows use Logic Apps Consumption. [Azure Functions isolated worker guide](https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide) · [Azure Functions hosting options](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale)
 

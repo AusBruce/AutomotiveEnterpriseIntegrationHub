@@ -31,10 +31,10 @@ AEIH-009B needs the approved [schema](erp-database-design.md), EF Core 10 provid
 | Ticket | SP | Depends on | Acceptance evidence to collect |
 | --- | ---: | --- | --- |
 | [AEIH-007A](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) | 3 | 011C, 010 | Local CI, isolated pre-push validation, installation, failure recovery and preserved Actions configuration. The owner moved original AC-05 / TC-05 to #42. |
-| [AEIH-007B](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · Planned | 5 | 007A, 009H/I, 011B/C | Isolated Azurite, Functions, mock ERP, SQLite and Playwright runs. Verify authorisation, replay, recovery, repeatability and cleanup. |
+| [AEIH-007B](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) | 5 | 007A, 009H/I, 011B/C | [Local suite](testing-strategy.md#integration-and-end-to-end-automation) with dedicated Azurite, two Functions/ERP/SQLite runs and three browser suites. Verify access, replay, recovery, interruption, cleanup and clean rerun. Only hosted evidence and execution move to #42. |
 | [AEIH-007C](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · Planned | 5 | 007B | Verify versioned artifacts in a temporary loopback sandbox. Exercise smoke tests, forced failure, rollback and cleanup. No tags or release publication. |
 | [AEIH-007D](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/39) · Deferred | 8 | 007C and future cloud authorisation | Future Bicep validation, OIDC, protected environments, reviewed what-if, smoke tests and rollback. Azure provisioning and deployment each need separate approval. |
-| [AEIH-007E](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) · Deferred | 2 | 007A workflow, restored runner access | Account billing restriction. Verify hosted push and PR runs, failure propagation, recovery, permissions, logs and local parity for #36. |
+| [AEIH-007E](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) · Deferred | 2 | 007A workflow, restored runner access | Account billing restriction. Verify hosted push and PR runs, failure propagation, recovery, permissions, logs and local parity for #36 and #37, including both backend runs, storage, all browser suites and cleanup. |
 
 The 13 local points are a separate addition to the original estimate. Including them would give 115 points with optional Docker or 110 without it. The 8 Azure and 2 hosted validation points are excluded from both figures. The parent carries no extra points.
 

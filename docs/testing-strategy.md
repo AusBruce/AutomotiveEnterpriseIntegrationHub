@@ -23,6 +23,25 @@ For hook changes, also use a disposable full clone and a local bare receiver wit
 
 [AEIH-007A #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) retains local and configuration checks. Hosted runner parity, negative controls, recovery and log inspection moved to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42). Record unavailable runs as such.
 
+## Integration and end-to-end automation
+
+[AEIH-007B #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) runs separately from fast CI. From a full trusted checkout use the [fast toolchain](operations/runbook.md#fast-ci) plus Functions Core Tools v4, Azurite Blob, OpenSSL 3, Python with SQLite and Google Chrome on macOS or Linux. Keep assertions enabled. Use the pinned Node/npm in the calling shell. The locked frontend install supplies Playwright. No Docker, running emulator, credentials or live suppliers are needed. Allow NuGet and npm restores.
+
+```sh
+python3 -B scripts/integration_ci.py
+```
+
+The [runner](../scripts/integration_ci.py) owns Blob port 10000, uses temporary loopback backend ports and serializes browser use of 5173 and 4173. Start with all three fixed ports free. Each suite has its own deadline. The runner rebuilds the solution for the backend's offline package cache and runs `npm ci --ignore-scripts` and `npm run build` in frontend before browser verification.
+
+| Gate | Required evidence |
+| --- | --- |
+| Storage | The [separate Azurite project](#azurite-verification) produces a fresh TRX report with at least 55 passing results and no skips, including stale ETags, lease breaks and restart. |
+| Backend | Two [native passes](backend-acceptance.md#combined-automation) each print the final cleanup marker. Both cover synthetic OEMs, 30 → 50 replacement, contracts, authorisation, SQLite, replay, uncertainty and restart recovery. |
+| Browser | In frontend, `npm run test:browser` with JSON reporting requires all four or more passing cases and no skipped or flaky results. `npm run test:live` and `npm run test:suppliers` separately verify pending versus delivered inventory, scoped access, repeated clicks, same-key replay and persisted changes through the real APIs. Each must confirm cleanup. |
+| Failure paths | Run `python3 -B tests/ci/test_integration_ci.py` separately with the ports free. Check listener ownership, timeout, missing evidence and sanitisation. A temporary test command fails or waits for interruption while the real emulator runs. Verify the next complete invocation passes. |
+
+The existing [Actions workflow](../.github/workflows/fast-ci.yml) schedules the integration job after fast CI on push and pull_request. The owner deferred hosted execution and run evidence to [#42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42). All local gates still apply. See [troubleshooting](operations/runbook.md#integration-failures).
+
 ## Backend acceptance
 
 Use the [native runbook](backend-acceptance.md#reproduce) for authenticated HTTP verification. After the solution and separate Azurite regressions, run `python3 -B tests/backend/acceptance.py` twice from the root. Each invocation owns a fresh local backend. A missing prerequisite, assertion failure, redaction failure or incomplete run blocks submission.

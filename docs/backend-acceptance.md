@@ -2,6 +2,10 @@
 
 [Issue #9](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/9) depends on [#26](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/26) and [#27](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/27). Both merges are present at the starting revision `da9c783`. The harness uses the existing [ingestion API](api-contracts.md), [delivery processor](workflows/erp-delivery.md), [ERP contract](erp-api-contracts.md) and migrations.
 
+## Combined automation
+
+[AEIH-007B](testing-strategy.md#integration-and-end-to-end-automation) runs this harness twice against independent temporary stacks via `python3 -B scripts/integration_ci.py`. Each invocation checks its own host logs, SQL integrity, foreign keys and eleven receipts before the post-cleanup PASS. TC-04 now repeats the partially successful key and compares the full original summary, OEM fetch counters and database snapshot. TC-06 repeats the original key after each outage and lost-response recovery. It requires one B fetch, no A fetch, stable identifiers, a single additional receipt and unchanged SQL on replay. The historical #9 evidence below predates the Operations recovery case.
+
 ## Reproduce
 
 Use a POSIX checkout containing the approved commit, .NET 10 with restored packages, Azure Functions Core Tools v4, Azurite Blob, OpenSSL 3 and Python 3.11+ with SQLite. Put `git`, `dotnet`, `func`, `azurite-blob`, `openssl` and `python3` on PATH. From the repository root run the solution gates, then follow the [separate Azurite instructions](testing-strategy.md#azurite-verification) with a dedicated emulator on port 10000. Stop that emulator after the regression.
