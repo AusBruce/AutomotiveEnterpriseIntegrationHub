@@ -98,7 +98,7 @@ This parent groups five enablers. Track estimates and implementation on the chil
 
 As a contributor, I want automated local checks on the commits I push so a broken revision cannot pass because of an unrelated checkout.
 
-The owner approved a local CI scope for [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41). Original AC-01 through AC-04 remain required. Original AC-05 / TC-05 (real Actions execution, failure and recovery, log review and run links) moved to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) after the account billing restriction blocked startup. Keep the existing workflow enabled. This exception covers only 007A hosted execution.
+The owner approved a local CI scope for [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41). Original AC-01 through AC-04 remain required. Original AC-05 / TC-05 (real Actions execution, failure and recovery, log review and run links) moved to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) after the account billing restriction blocked startup. Keep the existing workflow enabled. 007B has a separately approved local acceptance scope below.
 
 **Dependencies** — AEIH-011C ([merged PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35)), AEIH-010 and the existing API contract tests.
 
@@ -147,17 +147,19 @@ The owner approved a local CI scope for [PR #41](https://github.com/AusBruce/Aut
 
 ### AEIH-007B — Automated integration and end-to-end tests
 
-[Issue #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · AEIH-007B · Enabler · P1 (proposed) · 5 Story Points · Planned · Unassigned
+[Issue #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · AEIH-007B · Enabler · P1 (proposed) · 5 Story Points
 
 As a reviewer, I want repeatable tests across the browser, APIs, storage and ERP so I can detect failures that isolated tests miss.
 
-**Dependencies** — AEIH-007A accepted and merged. Reuse AEIH-009H, AEIH-009I and the AEIH-011B/C browser fixtures.
+The owner approved local execution and acceptance for AEIH-007B. Keep the Actions configuration enabled and ready for the same suites after fast CI. Only hosted execution and remote evidence transfer to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) while the account billing restriction blocks runner startup. All five local gates remain required.
 
-**Ready** — Confirm local and CI runner availability of Azurite Blob, Functions Core Tools v4, HTTPS mock ERP with SQLite, Python, OpenSSL, Playwright and Chrome. Identify reserved ports and isolated test paths.
+**Dependencies** — AEIH-007A merged through [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41). Reuse AEIH-009H, AEIH-009I and the AEIH-011B/C browser fixtures.
+
+**Ready** — Confirm local availability of Azurite Blob, Functions Core Tools v4, HTTPS mock ERP with SQLite, Python, OpenSSL, Playwright and Chrome. Identify reserved ports and isolated test paths.
 
 **Business rules**
 
-- Run the existing synthetic harnesses after 007A on pushes and pull requests. Use real loopback providers and temporary test identities. Never call live suppliers or weaken production authentication.
+- Automate the existing synthetic harnesses locally and configure them after 007A for pushes and pull requests. Use real loopback providers and temporary test identities. Never call live suppliers or weaken production authentication.
 - Preserve receipt, replay, correlation and partner isolation semantics. Give each run its own resources and bounded readiness checks. Serialize jobs that share fixed ports.
 
 **Acceptance criteria and test cases**
@@ -168,7 +170,7 @@ As a reviewer, I want repeatable tests across the browser, APIs, storage and ERP
 | AC-02 / TC-02 · Real hosts | Given local Functions, HTTPS mock ERP and disposable SQLite, sync both OEMs and reconcile persisted records and receipts. | Run `python3 -B tests/backend/acceptance.py` twice to completion. Verify each final PASS after cleanup, including 30 → 50 replacement, restart, negative access and contract checks. |
 | AC-03 / TC-03 · Browser | Given the built frontend and isolated test principals, run Playwright against the real stack and the preview boundary. | From `frontend/` run `npm run test:browser`, `npm run test:live` and `npm run test:suppliers` separately. Check pending versus delivered stock, denied writes, repeated clicks and same-key replay. |
 | AC-04 / TC-04 · Faults | Given an outage or a lost ERP response, distinguish successful ingestion from uncertain delivery. Recovery must preserve identity and produce one business effect. | Use the existing controlled faults. Match original sync and delivery IDs to one receipt. Verify no extra OEM fetch on replay and no cross-partner data. |
-| AC-05 / TC-05 · CI and cleanup | Given success, failure or cancellation, release owned listeners and temporary data. A missing suite, timeout or failed assertion cannot appear green. | Exercise a controlled failing job and interruption. Check ports, temporary paths and a subsequent clean run. Link Actions results, counts and sanitised diagnostics. |
+| AC-05 / TC-05 · CI and cleanup | Given success, failure or cancellation, release owned listeners and temporary data. A missing suite, timeout or failed assertion cannot appear green. | Exercise a controlled failing job and interruption. Check ports, temporary paths and a subsequent clean run. Record local counts, durations, exit codes and sanitised diagnostics. Hosted results belong to #42. |
 
 **Out of scope** — New business features, a Docker prerequisite, release packaging or changes to retry policy.
 
@@ -176,7 +178,7 @@ As a reviewer, I want repeatable tests across the browser, APIs, storage and ERP
 
 **Done** — Document native and CI reproduction, isolation, timeouts, cleanup and safe failure diagnostics. Attach provider and browser results for a clean rerun and both backend passes.
 
-**Verification evidence** — Pending implementation and review. This is a planning ticket.
+**Verification evidence** — See the [local suite](testing-strategy.md#integration-and-end-to-end-automation) and linked PR on #37.
 
 ### AEIH-007C — Release artifacts and temporary local sandbox deployment
 
@@ -281,6 +283,10 @@ Billing changes, protection changes, privileged execution, new application featu
 
 **Historical evidence**
 [Failure probe](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/50775976762), [push](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/50776536193) and [PR](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/50776746241) stopped before checkout. Hosted acceptance remains unverified.
+
+**AEIH-007B hosted validation**
+
+[AEIH-007B #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) also defers hosted execution and run evidence here under the owner-approved local scope. Retain the AC-01–05 checks above. For both push and pull_request, verify the integration job follows fast CI on a clean hosted runner with Core Tools v4, Azurite Blob, OpenSSL, SQLite, Playwright and Chrome. Compare the storage counts, two completed backend passes, three browser suites and recovery results to local evidence. Verify timeouts, cancellation, occupied ports and assertion failures cannot appear green or leak listeners, files or sensitive data. Demonstrate a clean corrected rerun and attach event links, revisions, timings, exit codes, counts and sanitised diagnostics. This work requires restored runner access and separate assignment. It is not a prerequisite for local 007B acceptance or subsequent business development.
 
 ## AEIH-008 — Verify operational readiness
 

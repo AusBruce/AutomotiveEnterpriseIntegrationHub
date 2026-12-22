@@ -138,10 +138,14 @@ def variants(h):
         key = str(uuid4())
         h.feeds[A] = encode(dict(source, inventory=rows))
         if counts:
-            record = check_run(h, h.sync(A, key), key, h.feeds[A], counts,
+            summary = h.sync(A, key)
+            record = check_run(h, summary, key, h.feeds[A], counts,
                                "delivered" if rows else "no_items")
             if rows:
                 totals(record["receipt"], (1, 0, 0, 1, 0))
+                persisted, fetches = h.snapshot(), h.fetches.copy()
+                assert h.sync(A, key) == summary
+                assert h.fetches == fetches and h.snapshot() == persisted
         else:
             failure(h, key, 502, "invalid_upstream_payload", 1)
             assert h.manifest(A, key)["result"]["counts"]["rejected"] == 1
@@ -184,6 +188,7 @@ def recovery(h):
         feed = json.loads(h.feeds[B])
         feed["products"][0]["availability"]["quantity"] = quantity
         h.feeds[B] = encode(feed)
+        previous = h.fetches.copy()
         h.fault = fault
         key = str(uuid4())
         result = h.sync(B, key)
@@ -215,6 +220,9 @@ def recovery(h):
             assert h.receipt(done) == h.lost_receipt
         totals(done["receipt"], (2, 0, 1, 1, 0))
         assert done["attempt"] == len(events)
+        persisted = h.snapshot()
+        assert h.sync(B, key) == result
+        assert h.snapshot() == persisted and h.fetches == {A: previous[A], B: previous[B] + 1}
         print("TC-06", fault, "confirmation_unknown, worker restart", events, "SQL +1")
 
 

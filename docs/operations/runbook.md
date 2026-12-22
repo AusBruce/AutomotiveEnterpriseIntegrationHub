@@ -44,9 +44,17 @@ Find the first failing command in the log. Reproduce it in the indicated directo
 | Root | `dotnet build AEIH.sln` restores and compiles. `dotnet test AEIH.sln` runs the application and mock ERP suites. The entry point uses a single MSBuild node (`-m:1`), builds with `--disable-build-servers` to avoid worker reuse, then tests with `--no-build` and the SDK Cobertura collector. Inspect restore errors or the first failing assertion. |
 | frontend | `npm ci --ignore-scripts` replaces node_modules from the committed lockfile. Resolve manifest mismatches through review. Run `npm run typecheck`, `npm test` and `npm run build` for TypeScript, Vitest and Vite. Check `git diff --exit-code -- package-lock.json` afterwards. |
 
-For 007A only, hosted execution acceptance moved to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) after an external account billing restriction prevented startup. A triggered job with zero steps supplies no test evidence. Record the annotation and run link. Keep the workflow enabled and report local results separately.
+For 007A and 007B only, hosted execution and evidence moved to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) after an external account billing restriction prevented startup. A triggered job with zero steps supplies no test evidence. Record the annotation and run link. Keep the workflow enabled and report local results separately.
 
 When hosted access is available, compare the two event runs for that revision and check the logs for sensitive output before sharing evidence. To roll back, remove the local configuration as above, revert the CI change through review and run the underlying commands manually. No data migration or application rollback is required.
+
+## Integration failures
+
+Run `python3 -B scripts/integration_ci.py` from the repository root after checking [native prerequisites](../testing-strategy.md#integration-and-end-to-end-automation). Do not run it alongside standalone suites. The runner locks its script during execution and rejects occupied fixed ports. Stop only your own services or use a free machine. Never kill a process by port.
+
+The emulator gets 30 seconds to announce readiness and accept a connection. Storage tests and solution build each have 360 seconds. Each backend pass has 600 seconds. Frontend install, build and Playwright have 240, 180 and 240 seconds respectively. Each live journey has 420 seconds. Child output and reports stay in a private temporary directory. Only share stage names, counts, safe diagnostics and timings. Reproduce the failing command locally using the [backend](../backend-acceptance.md#reproduce) or [frontend](../../frontend/README.md) instructions. Never publish raw logs or credentials.
+
+Use Ctrl+C or SIGTERM and allow owned groups to shut down. Exit 0 requires all evidence and successful cleanup. Failures return 1, handled interrupts 130 and termination 143. Confirm fixed ports are free and the run's temporary directory is gone before retrying. A machine crash or SIGKILL can require manual inspection of owned processes and temporary paths. Standard ignored dependency and build outputs remain for development.
 
 ## Deployed platform
 

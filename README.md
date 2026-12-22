@@ -35,6 +35,16 @@ dotnet test AEIH.sln
 
 The solution runs application tests and mock ERP tests with SQLite. Run the [separate Azurite suite](docs/testing-strategy.md#azurite-verification) for actual storage and lease verification. Keep local credentials and `local.settings.json` out of Git.
 
+### Local integration and end-to-end tests
+
+With the [native prerequisites](docs/testing-strategy.md#integration-and-end-to-end-automation) installed, run the complete provider and browser suite from the repository root.
+
+```sh
+python3 -B scripts/integration_ci.py
+```
+
+It runs dedicated Blob tests, two backend passes, Playwright, real inventory and supplier journeys. The heavier suite runs separately from pre-push CI. See [failure recovery](docs/operations/runbook.md#integration-failures).
+
 ### Verify the local backend with synthetic data
 
 For authenticated HTTP checks without external OEM calls, follow the [native test setup](docs/backend-acceptance.md#reproduce). Use a POSIX shell, restored .NET packages, Core Tools v4, Azurite Blob, OpenSSL 3 and Python 3.11+ with SQLite. Stop the separate test emulator when finished with it. From the repository root run the contract tests and two independent acceptance runs.
