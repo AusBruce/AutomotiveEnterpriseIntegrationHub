@@ -17,6 +17,15 @@ See the [mapping contract](docs/api-contracts.md#oem-field-mapping) for the comp
 
 ## Work locally
 
+After cloning, follow the [CI prerequisites and hook guide](docs/operations/runbook.md#fast-ci). On macOS or Linux run these commands from the root with the pinned Node and npm versions active.
+
+```sh
+python3 -B scripts/install_hooks.py
+python3 -B scripts/fast_ci.py
+```
+
+Each normal push runs the same checks on isolated copies of the outgoing commits. Fix failures before retrying. No application host, browser or Azure account is required. The [Git workflow](docs/git-workflow.md) covers review and manual merge.
+
 Use the .NET 10 SDK. Install Azure Functions Core Tools v4 when you need to run the Functions host locally.
 
 ```sh

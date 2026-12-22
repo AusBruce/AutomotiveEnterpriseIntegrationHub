@@ -1,5 +1,7 @@
 # Git workflow and release gates
 
+Feature branch → Implementation → Automated tests → Commit → Pre-push local CI → Push → Pull request → Separate code review → Human acceptance → Manual merge
+
 ## Assignment and branch
 
 The repository owner gives standing authorisation to submit assigned tickets through the steps below. No additional permission is needed for the scoped commits, ticket branch push or PR submission. Respect any narrower instructions for the assignment. Never start another ticket without authorisation.
@@ -16,6 +18,8 @@ Run applicable checks against the complete proposed revision. Record commands, e
 - Check documentation links, examples, identifiers and contract references. For documentation-only work, verify instructions against each other and the intended workflow. Run applicable security checks and review authorisation, sensitive data, logs and dependency changes.
 - Stage only ticket files. Inspect untracked paths, `git diff --cached` and `git diff --cached origin/main` to review the complete submission including prior ticket commits. Check whitespace with `git diff --cached --check origin/main`. Never commit secrets, local settings, build artifacts or database files. Verify acceptance evidence and rollback steps. This is the author's self-review.
 
+The owner transferred **only AEIH-007A hosted execution** (original AC-05 / TC-05) to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42). For [#36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36), verify local CI, hook acceptance and unchanged workflow configuration. Record actual hosted status even when startup is blocked. This changes no other ticket's gates or branch protections.
+
 If a required check fails or cannot run, report the blocker, evidence and next action. Keep the ticket out of In Review and do not publish it as ready. For a failed check on an existing submission, flag the blocker on that PR and return the ticket to In Progress. Resolve the failure and rerun the applicable checks before resubmission.
 
 ## Automatic submission
@@ -23,7 +27,7 @@ If a required check fails or cannot run, report the blocker, evidence and next a
 When the checks and author self-review pass, the developer or coding agent automatically performs these steps.
 
 1. Create scoped Conventional Commits such as `feat(AEIH-009C): apply supplier inventory batches`. Use feat, fix, test, refactor, docs or chore. Explain migration and compatibility impacts, flag breaking changes and follow [API policy](api-versioning.md).
-2. Verify the branch and final diff against `origin/main`. Push only the dedicated branch to `origin`. If a push is rejected, inspect the remote and report unresolved divergence. Never overwrite remote work.
+2. Verify the branch and final diff against `origin/main`. [Install or verify the hook](operations/runbook.md#install-and-check-the-hook) and push only the dedicated branch to `origin`. Allow pre-push CI to finish. Never use `--no-verify` or disable validation. On failure inspect the reported commit, correct the cause, commit any fixes and retry normally. If a push is rejected, inspect the remote and report unresolved divergence. Never overwrite remote work.
 3. Look up the ticket's existing PR by head branch and ticket ID. Update it or create one PR targeting `main` using the [template](../.github/pull_request_template.md). Include the ticket ID and link, acceptance criteria, actual results, technical decisions, limitations and rollback. Use a non-closing reference such as `Refs #42` so completion remains explicit. If submission is interrupted, inspect remote state before retrying to avoid duplicates.
 4. Confirm the PR contains the pushed revision and wait for any required remote checks to pass. Record the PR link and revision on the ticket, move it to **In Review**, and stop for separate review and human acceptance. Keep the issue open. If a submission or status update fails, report the exact remaining step.
 
