@@ -42,6 +42,14 @@ The [runner](../scripts/integration_ci.py) owns Blob port 10000, uses temporary 
 
 The existing [Actions workflow](../.github/workflows/fast-ci.yml) schedules the integration job after fast CI on push and pull_request. The owner deferred hosted execution and run evidence to [#42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42). All local gates still apply. See [troubleshooting](operations/runbook.md#integration-failures).
 
+## Release verification
+
+Follow the [local release guide](deployment.md#local-release-rehearsal). The release harness stays separate from pre-push checks. Run the packaging and rollback regression cases with `python3 -B -m unittest discover -s tests/rehearsal`. Run `python3 -B scripts/release_ci.py` to test both revisions, package, verify, inject faults and finish with a clean activation. After packaging, run the [interruption and retry checks](operations/runbook.md#release-rollback).
+
+The [smoke driver](../tests/rehearsal/smoke.py) selects extracted application paths in the 009H harness, avoiding its source build. A [separate adapter](../tests/rehearsal/StartupHook.cs) supplies the existing synthetic JWT metadata, local certificate pin and private Blob endpoint only to the test worker. Production projects have no reference to this adapter. Core Tools uses the published output with `--no-build`. The ERP runs its packaged DLL. Static HTTP must serve the packaged page and assets and return 404 on the inventory API path.
+
+Each activation starts with an empty SQLite database. Check both health endpoints, missing authentication, denied B access and an authorised A sync. Compare archived and canonical hashes, frozen delivery bytes, one receipt and inventory provenance. Verify same-key replay, one fetch, no B fetch, SQLite integrity and state after an ERP restart. Recheck the baseline with identical probes during rollback. Fresh data verifies compatibility with a new database only. A downgrade against retained production data needs separate migration testing.
+
 ## Backend acceptance
 
 Use the [native runbook](backend-acceptance.md#reproduce) for authenticated HTTP verification. After the solution and separate Azurite regressions, run `python3 -B tests/backend/acceptance.py` twice from the root. Each invocation owns a fresh local backend. A missing prerequisite, assertion failure, redaction failure or incomplete run blocks submission.

@@ -182,11 +182,13 @@ The owner approved local execution and acceptance for AEIH-007B. Keep the Action
 
 ### AEIH-007C — Release artifacts and temporary local sandbox deployment
 
-[Issue #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · AEIH-007C · Enabler · P1 (proposed) · 5 Story Points · Planned · Unassigned
+[Issue #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · AEIH-007C · Enabler · P1 (proposed) · 5 Story Points
 
 As a release engineer, I want to run the actual packaged revision in a temporary sandbox and rehearse rollback so I can catch packaging defects before a release.
 
-**Dependencies** — AEIH-007B accepted and merged. Use a revision that passed 007A and 007B, plus a known-good rollback bundle.
+The owner approved local execution and acceptance for AEIH-007C. Keep all five local gates. Only GitHub-hosted execution and remote evidence move to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) while runner startup is externally blocked. No external artifact publication, Azure resources or credentials.
+
+**Dependencies** — AEIH-007B merged through [PR #43](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/43). Use a revision that passed 007A and 007B, plus a known-good rollback bundle.
 
 **Ready** — Agree on artifact contents, a known-good comparison revision, compatible disposable data, local smoke probes and cleanup ownership. Document how to bootstrap the first rollback rehearsal.
 
@@ -211,7 +213,7 @@ As a release engineer, I want to run the actual packaged revision in a temporary
 
 **Done** — Attach the artifact inventory, checksums, smoke evidence, rollback transcript and cleanup results. Document reproduction and recovery without publishing a release.
 
-**Verification evidence** — Pending implementation and review. This is a planning ticket.
+**Verification evidence** — Follow the [local release rehearsal](deployment.md#local-release-rehearsal). Record the manifest, smoke outcomes, rollback exits, interruption and clean rerun in the PR linked from #38.
 
 ### AEIH-007D — Future Azure deployment with Bicep, OIDC and protected environments
 
@@ -287,6 +289,10 @@ Billing changes, protection changes, privileged execution, new application featu
 **AEIH-007B hosted validation**
 
 [AEIH-007B #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) also defers hosted execution and run evidence here under the owner-approved local scope. Retain the AC-01–05 checks above. For both push and pull_request, verify the integration job follows fast CI on a clean hosted runner with Core Tools v4, Azurite Blob, OpenSSL, SQLite, Playwright and Chrome. Compare the storage counts, two completed backend passes, three browser suites and recovery results to local evidence. Verify timeouts, cancellation, occupied ports and assertion failures cannot appear green or leak listeners, files or sensitive data. Demonstrate a clean corrected rerun and attach event links, revisions, timings, exit codes, counts and sanitised diagnostics. This work requires restored runner access and separate assignment. It is not a prerequisite for local 007B acceptance or subsequent business development.
+
+**AEIH-007C hosted validation**
+
+[AEIH-007C #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) retains all local release gates. When runner access is restored and this ticket is assigned, verify the rehearsal against independently tested baseline and candidate SHAs on a hosted runner. Record event links, tool versions, bundle names, checksums, integrity rejection, smoke, preserved failure exits, successful and failed rollback, cancellation, resource isolation and clean rerun evidence. Compare to local results. Keep archives private to the runner and share only sanitised diagnostics. No tags, publication, Azure access or deployment. This does not gate local #38 or subsequent business work.
 
 ## AEIH-008 — Verify operational readiness
 

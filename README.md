@@ -45,6 +45,16 @@ python3 -B scripts/integration_ci.py
 
 It runs dedicated Blob tests, two backend passes, Playwright, real inventory and supplier journeys. The heavier suite runs separately from pre-push CI. See [failure recovery](docs/operations/runbook.md#integration-failures).
 
+### Rehearse a release locally
+
+From a clean, trusted feature checkout, use the [local release guide](docs/deployment.md#local-release-rehearsal). Run this separately from development and pre-push CI.
+
+```sh
+python3 -B scripts/release_ci.py
+```
+
+The rehearsal verifies two revisions, tests the packaged applications on loopback and exercises rollback. It leaves private bundles and sanitised reports on this machine. It creates no tag, public release or Azure resources.
+
 ### Verify the local backend with synthetic data
 
 For authenticated HTTP checks without external OEM calls, follow the [native test setup](docs/backend-acceptance.md#reproduce). Use a POSIX shell, restored .NET packages, Core Tools v4, Azurite Blob, OpenSSL 3 and Python 3.11+ with SQLite. Stop the separate test emulator when finished with it. From the repository root run the contract tests and two independent acceptance runs.
