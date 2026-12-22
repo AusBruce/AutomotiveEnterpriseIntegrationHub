@@ -44,7 +44,7 @@ Find the first failing command in the log. Reproduce it in the indicated directo
 | Root | `dotnet build AEIH.sln` restores and compiles. `dotnet test AEIH.sln` runs the application and mock ERP suites. The entry point uses a single MSBuild node (`-m:1`), builds with `--disable-build-servers` to avoid worker reuse, then tests with `--no-build` and the SDK Cobertura collector. Inspect restore errors or the first failing assertion. |
 | frontend | `npm ci --ignore-scripts` replaces node_modules from the committed lockfile. Resolve manifest mismatches through review. Run `npm run typecheck`, `npm test` and `npm run build` for TypeScript, Vitest and Vite. Check `git diff --exit-code -- package-lock.json` afterwards. |
 
-For 007A and 007B only, hosted execution and evidence moved to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) after an external account billing restriction prevented startup. A triggered job with zero steps supplies no test evidence. Record the annotation and run link. Keep the workflow enabled and report local results separately.
+For 007A, 007B and 007C only, hosted execution and evidence moved to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) after an external account billing restriction prevented startup. A triggered job with zero steps supplies no test evidence. Record the annotation and run link. Keep the workflow enabled and report local results separately.
 
 When hosted access is available, compare the two event runs for that revision and check the logs for sensitive output before sharing evidence. To roll back, remove the local configuration as above, revert the CI change through review and run the underlying commands manually. No data migration or application rollback is required.
 
@@ -55,6 +55,24 @@ Run `python3 -B scripts/integration_ci.py` from the repository root after checki
 The emulator gets 30 seconds to announce readiness and accept a connection. Storage tests and solution build each have 360 seconds. Each backend pass has 600 seconds. Frontend install, build and Playwright have 240, 180 and 240 seconds respectively. Each live journey has 420 seconds. Child output and reports stay in a private temporary directory. Only share stage names, counts, safe diagnostics and timings. Reproduce the failing command locally using the [backend](../backend-acceptance.md#reproduce) or [frontend](../../frontend/README.md) instructions. Never publish raw logs or credentials.
 
 Use Ctrl+C or SIGTERM and allow owned groups to shut down. Exit 0 requires all evidence and successful cleanup. Failures return 1, handled interrupts 130 and termination 143. Confirm fixed ports are free and the run's temporary directory is gone before retrying. A machine crash or SIGKILL can require manual inspection of owned processes and temporary paths. Standard ignored dependency and build outputs remain for development.
+
+## Release rollback
+
+Use the [package and verification commands](../deployment.md#package-inspect-and-deploy-separately) first. Run the following commands individually from the root, recording the exit status after each.
+
+```sh
+python3 -B scripts/release_ci.py deploy --fault candidate
+python3 -B scripts/release_ci.py deploy --fault rollback
+python3 -B tests/rehearsal/interrupt.py "$HOME/.local/share/aeih-rehearsals"
+python3 -B scripts/release_ci.py deploy
+```
+
+Each deployment verifies checksums, rejects a corrupted private copy before startup, then runs a known-good baseline before the candidate. The injected missing frontend asset forces a 404 after the API checks. On failure the runner discards the candidate sandbox, reselects the pinned baseline, checks both DLL revision IDs and repeats the same smoke tests with isolated data.
+
+- Exit 2 preserves candidate failure after successful recovery. Exit 3 reports failure of both candidate and rollback. Stop promotion, inspect the recorded SHAs and verify a known-good store before retrying. Exit 1 indicates a prerequisite, integrity or initial baseline failure.
+- The full rehearsal treats the two injected cases as negative tests. It records their individual nonzero outcomes in `run-*.json` and requires a separate clean deployment to pass. The interruption test expects SIGTERM exit 143 and a surviving unrelated sentinel. The final independent deploy must exit 0.
+- Ctrl+C (130) or SIGTERM initiates cleanup. Allow time for owned groups to stop. Each smoke has a 180-second deadline. Temporary services, settings, reports with raw output, databases and certificates are removed automatically. After an uncatchable kill inspect ownership before removing only the affected temporary paths. Never kill a process by port.
+- Retain the private manifest, proof, test adapter and sanitised run reports. Do not upload bundles or credentials. To undo the automation, revert its scoped change through review. No application migration or persistent environment needs rollback.
 
 ## Deployed platform
 
