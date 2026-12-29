@@ -43,7 +43,7 @@ export async function send(url: string, options: RequestInit, maxBytes?: number)
     throw new RequestError(response.status, verified?.code, delay, verified?.syncId)
   }
   // A replay returns the original correlation, verified against the summary below.
-  if (options.method !== 'POST' && echo !== correlation) throw new RequestError(200)
+  if (!headers.has('Idempotency-Key') && echo !== correlation) throw new RequestError(200)
   return { body, source, echo, etag: response.headers.get('ETag') }
 }
 

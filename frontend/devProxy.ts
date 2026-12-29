@@ -8,8 +8,14 @@ import { supplierFilters, supplierPath, version } from './src/supplierParams.ts'
 export const localHost = '127.0.0.1'
 export const localPort = 5173
 
+function deliveryRoute(path: string, recovery: boolean) {
+  const match = /^\/api\/v1\/operations\/deliveries\/([^/?]+)(\/recoveries)?\?partnerCode=(oem-a|oem-b)$/.exec(path)
+  return !!match && Boolean(match[2]) === recovery && id.safeParse(match[1]).success
+}
+
 export function allowRead(method: string | undefined, path: string | undefined, host: string | undefined) {
   if (host !== localHost + ':' + localPort || method !== 'GET' || !path) return false
+  if (deliveryRoute(path, false)) return true
   if (path.startsWith(runsPath + '/')) {
     const [resource, search] = path.slice(runsPath.length + 1).split('?')
     const parts = resource!.split('/')
@@ -38,6 +44,8 @@ export function allowWrite(method: string | undefined, path: string | undefined,
   if (headers.host !== localHost + ':' + localPort || headers.origin !== 'http://' + headers.host ||
     headers['content-type'] !== 'application/json' || !z.uuidv4().safeParse(headers['x-correlation-id']).success)
     return false
+  if (method === 'POST' && path && deliveryRoute(path, true))
+    return !headers['idempotency-key'] && !headers['if-match']
   return partner.options.some(code =>
     (method === 'POST' && path === '/api/v1/inventory/' + code + '/sync' &&
       z.uuidv4().safeParse(headers['idempotency-key']).success) ||

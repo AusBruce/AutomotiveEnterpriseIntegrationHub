@@ -5,6 +5,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { localAccess, OperationsError } from './operations'
 import { createCache, inventoryQuery } from './queries'
 import { Inventory } from './Inventory'
+import { FailedDeliveries } from './FailedDeliveries'
 import { RunDetails } from './RunDetails'
 import { RunHistory } from './RunHistory'
 import { Suppliers } from './Suppliers'
@@ -56,8 +57,8 @@ function Workspace() {
       </li>
       <li>
         <span className="tile"><Icon name="truck" /></span>
-        <div><h3>Deliveries</h3><p>ERP confirmations and recovery.</p></div>
-        <span className="badge"><Icon name="lock" />Unavailable</span>
+        <div><h3><Link to="/deliveries">Failed deliveries</Link></h3><p>ERP confirmations and recovery.</p></div>
+        <Icon name="arrow" />
       </li>
     </ul>
   </>
@@ -123,6 +124,7 @@ function Shell({ scope }: { scope: string }) {
         <NavLink to="/inventory"><Icon name="box" />Inventory</NavLink>
         <NavLink to="/suppliers"><Icon name="building" />Suppliers</NavLink>
         <NavLink to="/runs"><Icon name="history" />Run history</NavLink>
+        <NavLink to="/deliveries"><Icon name="truck" />Failed deliveries</NavLink>
       </nav>
       <span className="environment"><Icon name="monitor" />{import.meta.env.DEV ? 'Local development' : 'Preview'}</span>
     </div></header>
@@ -132,6 +134,7 @@ function Shell({ scope }: { scope: string }) {
         <Route path="/connection" element={<Connection scope={scope} />} />
         <Route path="/inventory" element={<Inventory scope={scope} />} />
         <Route path="/suppliers" element={<Suppliers scope={scope} />} />
+        <Route path="/deliveries" element={<FailedDeliveries scope={scope} />} />
         <Route path="/runs" element={<RunHistory scope={scope} />} />
         <Route path="/runs/:syncId" element={<RunDetails scope={scope} />} />
         <Route path="*" element={<section className="panel">

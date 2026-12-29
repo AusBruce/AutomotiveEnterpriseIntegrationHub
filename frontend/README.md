@@ -1,6 +1,6 @@
 # AEIH operations shell
 
-[AEIH-011A · Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) provides the workspace and a read-only connection check. [AEIH-011B · Issue #13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) adds supplier inventory. [AEIH-011C · Issue #14](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/14) adds supplier management. [AEIH-011D · Issue #15](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/15) adds read-only run history. The deliveries page remains unavailable. The shell contains no sample business data.
+[AEIH-011A · Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) provides the workspace and a read-only connection check. [AEIH-011B · Issue #13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) adds supplier inventory. [AEIH-011C · Issue #14](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/14) adds supplier management. [AEIH-011D · Issue #15](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/15) adds read-only run history. [AEIH-011E](#run-details) and [AEIH-011F](#failed-deliveries) add evidence inspection and checked delivery recovery. The shell contains no sample business data.
 
 ## Native startup
 
@@ -196,3 +196,29 @@ The [post-merge main run](https://github.com/AusBruce/AutomotiveEnterpriseIntegr
 The live receipt assertion initially used a run snapshot taken before delivery assignment. It now compares the receipt with the confirmed row for the same sync ID. A component assertion matching both ingestion status and code now checks each labelled field. The production marker scan found no matches.
 
 From the repository root, `python3 -B scripts/fast_ci.py` runs the build, typecheck and component checks above. The final `python3 -B scripts/integration_ci.py` passed in 181.1 seconds with 55 Azurite tests, two backend acceptance runs, seven Playwright cases, both live Chrome journeys and cleanup. No final failures or skips. From frontend, reproduce TC01–06 with `npm test -- tests/details.test.tsx`, TC02/04/05/07 with `npm run test:browser -- details.browser.ts` after building, and the real reader denial, authorised inspection and refresh with `npm run test:suppliers`.
+
+## Failed deliveries
+
+[AEIH-011F · Issue #17](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/17) uses the existing [Operations v1 boundary](../docs/operations-v1.md#api-boundary). From the repository root run `cd frontend && npm ci --ignore-scripts && npm run dev`. Visit [Failed deliveries](http://127.0.0.1:5173/deliveries). The ordinary development server supplies no delegated credentials. Use the disposable test below to exercise authorised requests. Keep production preview disconnected.
+
+1. Filter permitted runs by delivery state and optionally by partner. Select the original delivery ID. The sync link opens Run details. Times are UTC. Refresh delivery after the next eligible time.
+2. Review attempts, automatic cycles, quarantine and failure code. **Retry** requests one cycle after a known transient refusal. **Reconcile** checks for an existing receipt first when ERP may already have committed. Confirm with the keyboard or cancel with Escape.
+3. The client checks the visible prerequisites. The API exposes no permission or final eligibility flag. The server checks matching Read and Recover roles, enrollment, lease, circuit, attempt and due time. Denial, corruption and conflicts cannot be overridden. Never start a new sync as a recovery action.
+4. A grant acknowledges the checked cycle. The panel keeps the original delivery selected even if it leaves the filtered results. Only a verified receipt confirms delivery. Stale and unchanged rows did not update stock. Follow Inventory to check persisted quantities.
+5. After a timeout review the refreshed record. The browser never retries the mutation automatically. In the same tab and access scope, an unresolved action retains its UUID and cumulative attempt in session storage. Repeating it requires confirmation. A new attempt requires a fresh intent. Storage failure blocks submission. Across tabs the backend lease and durable attempt checks arbitrate concurrent requests.
+
+[Uncertain delivery](../docs/operations/failed-deliveries.png) · [Confirmed all-stale receipt](../docs/operations/recovery-receipt.png)
+
+Stop Vite before browser tests. Run from frontend with the [local provider prerequisites](../docs/testing-strategy.md#integration-and-end-to-end-automation).
+
+| Cases | Command | Evidence |
+| --- | --- | --- |
+| TC01–07 | `npm test -- tests/recovery.test.tsx` | State matrix, request identity, duplicate blocking, deferred navigation, grant and receipt checks, scoped invalidation, denial and response loss |
+| TC03/04/06/07 | `npm run build && npm run test:browser -- recovery.browser.ts` | Native dialog, focus, Escape, keyboard confirmation, retained selection, all-stale counters, narrow layout and screenshots |
+| TC02/03/05/06/07 | `npm run test:live` | [Chrome](tests/recovery.live.mjs) and [provider assertions](tests/inventory_live.py) exercise revoked Recover permission, a stale request, lost acknowledgement and HTTP 429. Compare original IDs, frozen hash, audit grant, ERP calls, OEM fetch count, SQLite receipt and stock with the browser. The optional inventory-only `--inspect` mode skips recovery. |
+
+Rollback by reverting the frontend and test changes and rebuilding. Check history, detail and inventory reads. Keep existing receipts, grants and frozen payloads. No API or database migration is needed.
+
+Local verification on macOS arm64 with Python 3.13.6, .NET 10.0.405, Node 24.24.0 and npm 11.21.3 started with 28 failing focused cases. Additional tests caught an unrelated correlation echo, changed payload hash, corrupt evidence controls and mobile overflow. After fixes, `python3 -B scripts/fast_ci.py` passed 12 Python checks, the solution build with zero warnings or errors, 430 .NET tests, locked install, typecheck, 183 frontend tests and production build. The marker scan was clean. Standalone Chrome warned that FORCE_COLOR overrides NO_COLOR.
+
+`python3 -B scripts/integration_ci.py` passed in 449.2 seconds with 55 Azurite cases, two backend runs, eight Playwright cases and both live suites including cleanup. No final failures or skips. Recovery after the lost acknowledgement used one ERP GET. The known refusal used one POST. Each retained the original delivery ID and hash, made no extra OEM fetch and left one receipt per delivery. Chrome and SQLite agreed on quantities 51 and 52.

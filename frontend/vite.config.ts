@@ -15,7 +15,7 @@ export default defineConfig({
         target: 'http://127.0.0.1:7006',
         changeOrigin: true,
         followRedirects: false,
-        proxyTimeout: 12_000,
+        proxyTimeout: 32_000, // Allow the 30 s checked recovery budget.
         bypass(req) {
           if (!allowRead(req.method, req.url, req.headers.host) && !allowWrite(req.method, req.url, req.headers))
             return false

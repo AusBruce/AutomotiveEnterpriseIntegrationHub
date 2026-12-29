@@ -1,4 +1,6 @@
 """Real AEIH-011B stack, with disposable providers and only synthetic data."""
+from datetime import datetime, timezone
+import time
 import json
 from pathlib import Path
 import signal
@@ -9,7 +11,7 @@ from uuid import uuid4
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tests/backend"))
 from acceptance import batch, check_run
-from hosts import A, B, Backend, encode
+from hosts import A, B, Backend, encode, wait_for
 from operations import operator
 
 
@@ -71,6 +73,50 @@ def journey(host, browser):
     assert browser.wait(timeout=20) == 0
 
 
+def recovery(host, fault, state, quantity):
+    # Exhaust real automatic cycles without changing records or advancing the clock.
+    source = json.loads(host.feeds[A])
+    row = next(r for r in source["inventory"] if r["sku"] == "BRK-001" and r["warehouse"] == "MEL")
+    row["stock"] = quantity
+    host.feeds[A] = encode(source)
+    before = host.count()
+    host.fault = fault
+    key = str(uuid4())
+    summary = host.sync(A, key)
+    path = f"integration-deliveries/mock-erp/{A}/{summary['syncId']}.json"
+
+    def exhausted():
+        host.proxy.check()
+        record = json.loads(host.blob(path, optional=True) or b"{}")
+        if record.get("state") == state and record["automaticCycles"] == 3 and not record["autoEnabled"]:
+            due = datetime.fromisoformat(record["nextEligibleAtUtc"])
+            if due <= datetime.now(timezone.utc):
+                return record
+        time.sleep(0.2)
+
+    record = wait_for(exhausted, "manual recovery due", timeout=100)
+    host.fault = None
+    lost = state == "confirmation_unknown"
+    assert host.count() == before + int(lost)
+    if lost:
+        assert host.receipt(record) == host.lost_receipt
+    start, fetches = len(host.attempts), host.fetches.copy()
+    actor = str(uuid4())
+    reader = operator(host, "Read.oem-a", actor=actor)
+    context = dict(port=host.func_port, reader=reader, operator=operator(host, "Read.oem-a", "Recover.oem-a", actor=actor),
+                   id=record["deliveryId"], sync=summary["syncId"], attempt=record["attempt"], state=state, quantity=quantity)
+    result = subprocess.check_output(["node", "tests/recovery.live.mjs"], input=json.dumps(context), text=True, timeout=75)
+    final = check_run(host, summary, key, host.feeds[A])
+    assert final["deliveryId"] == record["deliveryId"] and final["body"] == record["body"]
+    assert len(final["grants"]) == 1 and final["grants"][0]["request"]["actionId"] == json.loads(result)["actionId"]
+    assert [event[:2] for event in host.attempts[start:]] == [("GET" if lost else "POST", 200)]
+    assert host.fetches == fetches and host.count() == before + 1
+    assert final["receipt"]["updated"] == 1
+    assert host.provenance() == [(summary["syncId"], final["deliveryId"])]
+    verify(host, reader, quantity)
+    print("011F", state, "one grant, unchanged identity and hash, no OEM fetch, one SQL receipt", flush=True)
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Enable Python assertions")
@@ -85,4 +131,7 @@ if __name__ == "__main__":
                 finally:
                     if browser.poll() is None:
                         browser.terminate()
+            if "--inspect" not in sys.argv:
+                recovery(host, "lost_exhaust", "confirmation_unknown", 51)
+                recovery(host, "throttle", "retry_pending", 52)
     print("AEIH-011B real browser, providers, redaction and cleanup PASS")
