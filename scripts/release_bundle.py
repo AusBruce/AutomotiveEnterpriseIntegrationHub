@@ -137,7 +137,7 @@ def gate(root, source, name, timeout):
     except Failure as error:
         if name == "integration_ci" and log.exists():
             stages = re.findall(r"^Running (storage|solution|backend-[12]|frontend-install|frontend-build|"
-                                r"browser|inventory|suppliers)$", log.read_text(errors="replace"), re.M)
+                                r"browser|inventory|suppliers|acceptance)$", log.read_text(errors="replace"), re.M)
             if stages:
                 raise Invalid(f"integration_ci failed during or after {stages[-1]}") from error
         raise
@@ -146,7 +146,9 @@ def gate(root, source, name, timeout):
         require(any(re.fullmatch(r"PASS npm run build \(\d+\.\d+s\)", line) for line in lines),
                 "fast_ci incomplete")
     else:
-        require("PASS provider, backend x2, browser x3 and cleanup" in lines, "integration_ci incomplete")
+        # Older approved baselines predate the fourth browser suite.
+        suites = 4 if (source / "frontend/tests/acceptance_live.py").is_file() else 3
+        require(f"PASS provider, backend x2, browser x{suites} and cleanup" in lines, "integration_ci incomplete")
 
 
 def package(store, commit):

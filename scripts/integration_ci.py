@@ -3,6 +3,7 @@ from contextlib import contextmanager, suppress
 import fcntl
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import socket
@@ -70,6 +71,15 @@ def process(root, name, args, cwd, **extra):
             child.wait(timeout=5)
 
 
+def failure_location(log):
+    # Preserve actionable frames after cleanup without printing paths, values or raw logs.
+    frames = re.findall(
+        r'/(acceptance\.live\.mjs|acceptance_live\.py|acceptance\.py|hosts\.py|operations\.py)'
+        r'(?::|", line )(\d{1,5})\b', log.read_text(errors="replace"))
+    locations = list(dict.fromkeys(f"{file}:{line}" for file, line in frames))
+    return " (" + ", ".join(locations[-6:]) + ")" if locations else ""
+
+
 def step(root, name, args, timeout, cwd=ROOT, marker=None, **extra):
     print(f"Running {name}", flush=True)
     start = time.monotonic()
@@ -80,7 +90,8 @@ def step(root, name, args, timeout, cwd=ROOT, marker=None, **extra):
                 raise Failure(f"{name} timeout after {timeout}s")
             time.sleep(0.2)
         if child.returncode:
-            raise Failure(f"{name} exit {child.returncode}")
+            location = failure_location(root / f"{name}.log") if name in ("backend-1", "backend-2", "acceptance") else ""
+            raise Failure(f"{name} exit {child.returncode}{location}")
     if marker and marker not in (root / f"{name}.log").read_text().splitlines():
         raise Failure(f"{name} incomplete")
     print(f"Completed {name} in {time.monotonic() - start:.1f}s", flush=True)
@@ -150,6 +161,8 @@ def suites(root):
          marker="AEIH-011B real browser, providers, redaction and cleanup PASS")
     step(root, "suppliers", ["npm", "run", "test:suppliers"], 420, FRONTEND,
          marker="AEIH-011C browser, scope, persistence, redaction and cleanup PASS")
+    step(root, "acceptance", ["npm", "run", "test:acceptance"], 420, FRONTEND,
+         marker="AEIH-012 full-stack acceptance and cleanup PASS")
     for port in PORTS:
         available(port)
 
@@ -174,7 +187,7 @@ def main():
         return 1
     finally:
         print(f"Integration elapsed {time.monotonic() - start:.1f}s", flush=True)
-    print("PASS provider, backend x2, browser x3 and cleanup")
+    print("PASS provider, backend x2, browser x4 and cleanup")
     return 0
 
 

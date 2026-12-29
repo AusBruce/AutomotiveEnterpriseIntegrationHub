@@ -33,6 +33,15 @@ class IntegrationTests(unittest.TestCase):
                 ci.step(self.root, "probe", [sys.executable, "-c", code], 5, marker="done")
             self.assertNotIn("PRIVATE", str(caught.exception))
 
+    def test_native_failure_reports_only_known_source_locations(self):
+        code = """print('    at stage (file:///PRIVATE/acceptance.live.mjs:39:12)')
+print('  File "/PRIVATE/hosts.py", line 82, in PRIVATE')
+print('  File "/PRIVATE/private.py", line 99, in PRIVATE')
+raise AssertionError('PRIVATE')"""
+        with self.assertRaises(ci.Failure) as caught:
+            ci.step(self.root, "acceptance", [sys.executable, "-c", code], 5)
+        self.assertEqual(str(caught.exception), "acceptance exit 1 (acceptance.live.mjs:39, hosts.py:82)")
+
     def test_timeout_reaps_child_and_allows_retry(self):
         path = self.root / "pid"
         code = f"import os,time; open({str(path)!r},'w').write(str(os.getpid())); time.sleep(30)"

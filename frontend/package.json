@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:browser": "playwright test",
     "test:live": "python3 -B tests/inventory_live.py",
-    "test:suppliers": "python3 -B tests/suppliers_live.py"
+    "test:suppliers": "python3 -B tests/suppliers_live.py",
+    "test:acceptance": "python3 -B tests/acceptance_live.py"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.9",

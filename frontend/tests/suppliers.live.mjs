@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { text } from 'node:stream/consumers'
 import { chromium, expect } from '@playwright/test'
-import { createServer } from 'vite'
+import { delegatedProxy } from './delegatedProxy.mjs'
 
 const { port, reader, manager, inspector } = JSON.parse(await text(process.stdin))
 const origin = 'http://127.0.0.1:5173'
@@ -11,23 +11,7 @@ const runs = '/api/v1/operations/runs'
 const sync = '/api/v1/inventory/oem-a/sync'
 const settings = directory + '/oem-a/settings'
 const pending = new Map()
-const vite = await createServer({
-  logLevel: 'error',
-  server: { proxy: { '/api/': {
-    target: 'http://127.0.0.1:' + port,
-    configure(proxy) {
-      proxy.on('proxyReq', (outgoing, request) => {
-        const id = request.headers['x-correlation-id']
-        const grant = pending.get(id)
-        if (grant && grant.method === request.method && grant.path === request.url) {
-          pending.delete(id)
-          outgoing.setHeader('Authorization', 'Bearer ' + grant.token)
-        }
-      })
-    },
-  } } },
-})
-await vite.listen()
+const vite = await delegatedProxy(port, pending)
 try {
   const browser = await chromium.launch({ channel: 'chrome' })
   try {
