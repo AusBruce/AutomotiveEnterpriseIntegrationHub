@@ -124,9 +124,12 @@ class Backend:
         self.fault = None
         self.correlations = {}
 
+    def applications(self):
+        return build(self.temp, self.env), self.temp / "src/AEIH.MockErp.Api/bin/Debug/net10.0/AEIH.MockErp.Api.dll"
+
     def __enter__(self):
         try:
-            self.worker = build(self.temp, self.env)
+            self.worker, self.erp_app = self.applications()
             # Isolate runtime secret stores and Core Tools state from the developer's profile.
             self.env.update(HOME=str(self.temp), DOTNET_CLI_HOME=str(self.temp),
                             DOTNET_GENERATE_ASPNET_CERTIFICATE="false")
@@ -209,7 +212,7 @@ class Backend:
                   "Kestrel__Certificates__Default__KeyPath": str(self.key)}
         if not restricted:
             config.update(Erp__Partners__1=B, Erp__Permissions__1="write")
-        self.start("erp", ["dotnet", self.temp / "src/AEIH.MockErp.Api/bin/Debug/net10.0/AEIH.MockErp.Api.dll",
+        self.start("erp", ["dotnet", self.erp_app,
                            "--urls", f"https://{IP}:{self.erp_port}"], config)
         self.ready("erp", lambda: self.erp("/api/v1/health") == {"status": "ok"})
 

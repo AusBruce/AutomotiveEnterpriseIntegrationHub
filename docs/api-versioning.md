@@ -20,4 +20,6 @@ New routes and optional filters preserving existing defaults can stay in v1 afte
 
 Use application MAJOR.MINOR.PATCH for incompatible public changes, compatible features and compatible fixes respectively. A release such as v1.1.0 can still serve /api/v1. Version canonical artifacts, adapter mappings and EF Core migrations independently. A schema migration alone does not require a route change.
 
+Local rehearsal versions use `0.0.0-rehearsal.g<12-hex-prefix>` and a full commit ID in the [manifest](deployment.md#local-release-rehearsal). These identify internal test bundles only. Never promote an unverified revision or overwrite a verified rollback bundle. Rehearsal success grants no release or deployment authority.
+
 No tags appeared in the reviewed local history. Target **v1.0.0** only after Sprint 2 acceptance, contract checks, migration tests and release approval. Recheck remote tags and published releases, record the accepted commit and never overwrite a tag. Publishing or tagging requires separate approval. Azure deployment remains paused.

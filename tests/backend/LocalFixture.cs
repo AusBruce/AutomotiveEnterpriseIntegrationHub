@@ -1,4 +1,4 @@
-// Compiled only in a disposable Functions source copy. No production switches or routes.
+// Test-only, compiled in a disposable copy or the external rehearsal adapter. No production switches or routes.
 using Azure;
 using Azure.Core;
 using Azure.Core.Pipeline;

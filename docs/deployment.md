@@ -1,6 +1,35 @@
 # Deployment
 
-[Fast CI and pre-push validation](operations/runbook.md#fast-ci) need no deployment identity or cloud resources. Keep the read-only Actions workflow enabled. Hosted validation for 007A and 007B is deferred to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42). Future Azure delivery stays under 007D with separate provisioning and deployment approvals.
+[Fast CI and pre-push validation](operations/runbook.md#fast-ci) need no deployment identity or cloud resources. Keep the read-only Actions workflow enabled. Hosted validation for 007A–C is deferred to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42). Future Azure delivery stays under 007D with separate provisioning and deployment approvals.
+
+## Local release rehearsal
+
+For [007C #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38), use the [native integration prerequisites](testing-strategy.md#integration-and-end-to-end-automation) and a clean full Git clone. Select the pinned Node and npm versions. Run from the root. Keep ports 10000, 5173 and 4173 free. Allow space for temporary checkouts, restores and two retained bundles.
+
+```sh
+python3 -B scripts/release_ci.py
+```
+
+The first run bootstraps the [007B merge](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/43) at `4689ff8bee750a37302e805a98062a146db018c3` as the known-good baseline. The candidate is HEAD. To select another trusted, compatible prior commit with both CI scripts, pass `--baseline <full-sha>` to every command. Each uncached revision runs fast CI and full integration CI separately in a detached local clone. This includes the locked frontend install and `npm run build`. Release publishes use `dotnet publish` for each server with `-c Release`, framework-dependent DLLs and the source revision. Standard output and dependency names must match the [reviewed inventory](../scripts/release-files.txt). Review changes to that list alongside SDK or dependency changes.
+
+### Package, inspect and deploy separately
+
+```sh
+python3 -B scripts/release_ci.py package
+store="$HOME/.local/share/aeih-rehearsals"
+candidate="$(git rev-parse HEAD)"
+python3 -m json.tool "$store/$candidate/bundle/manifest.json"
+python3 -B scripts/release_ci.py verify
+python3 -B scripts/release_ci.py deploy
+```
+
+Each SHA has a private directory. Its bundle contains versioned Functions, ERP and frontend ZIPs and a manifest with UTC build time, test gates, filenames, byte sizes and SHA-256 for every archive and member. The local proof pins the manifest and the separate test adapter. Keep the mode-700 store outside the checkout. Pass `--store <directory>` consistently to use another location. Cached bundles are verified before reuse. A mismatch stops the run. Preserve the suspect directory for investigation and use a new store to rebuild. Local checksums assume a trusted store and do not establish publisher authenticity.
+
+Deployment works from verified archives without building. Each activation gets fresh loopback hosts, TLS material, short-lived synthetic identities, Azurite and SQLite. The test adapter uses the existing local fixture via a worker startup hook outside the archives. Token validation, issuer, role checks and application code remain in the packaged worker. The production frontend is served statically without an API proxy. See [smoke verification](testing-strategy.md#release-verification) and the [rollback runbook](operations/runbook.md#release-rollback).
+
+### Future Azure boundary
+
+Any separately authorised 007D stage should consume the same verified ZIPs by full revision and digest, with independent provenance validation and target configuration. Exclude the local adapter, test identities and disposable data. The mock ERP is development-only. Rehearsal never provisions resources or publishes artifacts.
 
 This is the planned deployment process for AEIH-007. Select an approved region and validate .NET 10 support, identity configuration and HTTP limits for the Functions hosting plan before committing the Bicep parameters. Linux Flex Consumption is the proposed starting plan. Workflows use Logic Apps Consumption. [Azure Functions isolated worker guide](https://learn.microsoft.com/en-us/azure/azure-functions/dotnet-isolated-process-guide) · [Azure Functions hosting options](https://learn.microsoft.com/en-us/azure/azure-functions/functions-scale)
 
