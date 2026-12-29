@@ -284,7 +284,7 @@ As a developer, I want to start the stack via Compose so I can reproduce local d
 
 ### AEIH-012 — Full-stack acceptance
 
-Test · P0 · 5 points · Not started · Depends on 009H, 011A–G.
+Test · P0 · 5 points · In Review · Depends on 009H, 011A–G.
 
 As a product owner, I want to verify the complete local user journey so I can decide release readiness.
 
@@ -292,5 +292,5 @@ As a product owner, I want to verify the complete local user journey so I can de
 - **Technical requirements** — Browser tests, API queries, migration and regression gates.
 - **Acceptance criteria** — Given a seeded native local stack, when the operator syncs both suppliers then retries after ERP outage, confirm browser and database 30 → 50, raw and canonical evidence, duplicate safety, protected access and receipt reconciliation. Record all applicable gates before recommending release.
 - **Done** — Attach reproducible results and review release history.
-- **Verification evidence** — Pending — attach end-to-end run evidence.
+- **Verification evidence** — [Full-stack acceptance report](full-stack-acceptance.md) and [#20](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/20).
 - **Out of scope** — Deployment or creating tags.

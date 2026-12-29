@@ -246,3 +246,11 @@ The [Chrome fixture](tests/overviewFixture.ts) deliberately has more runs than t
 Local verification on macOS arm64 with .NET 10.0.405, Python 3.13.6, Node 24.24.0 and npm 11.21.3 started with 16 failing overview cases. The first browser run exposed a wrapped desktop header and an ambiguous Pending selector. Typecheck caught a layout assertion using an HTML-only property. The corrected assertion uses the element bounding rectangle. Standalone Chrome warned that FORCE_COLOR overrides NO_COLOR.
 
 From the repository root, `python3 -B scripts/fast_ci.py` passed 12 Python checks, solution build with zero warnings or errors, 430 .NET tests, locked npm install, typecheck, 201 frontend tests including 18 overview cases and production build. The marker scan was clean. `python3 -B scripts/integration_ci.py` passed in 279.1 seconds with 55 Azurite cases, two backend acceptance runs, nine Playwright cases, both live Chrome suites and cleanup. No final failures or skips. The live dashboard showed two runs during reconciliation and three during retry. Each recovery added one confirmed delivery without changing ingestion totals.
+
+## Full-stack acceptance
+
+With the [native integration prerequisites](../docs/testing-strategy.md) installed, stop Vite and run
+`npm run test:acceptance` in this directory after `npm ci --ignore-scripts`. The test starts its own
+local services, Chrome and synthetic delegated session. It checks both supplier syncs, evidence,
+inventory and a disposable SQLite restore. Wait for `AEIH-012 full-stack acceptance and cleanup PASS`.
+Run the [complete gate](../docs/full-stack-acceptance.md) for outage recovery and permission checks.
