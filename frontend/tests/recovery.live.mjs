@@ -27,7 +27,7 @@ await vite.listen()
 try {
   const browser = await chromium.launch({channel:'chrome'})
   try {
-    const page = await browser.newPage()
+    const page = await browser.newPage({viewport:{width:1440,height:1050}})
     page.setDefaultTimeout(20000)
     let phase = 'revoked'
     const posts = []
@@ -42,7 +42,7 @@ try {
       assert.match(key,/^[a-f0-9-]{36}$/)
       pending.set(key,{method,path,token:phase==='revoked'?reader:operator})
       if (method==='GET') {
-        assert.ok([root+'runs',delivery,root+'supplier-inventory'].includes(url.pathname))
+        assert.ok([root+'runs',delivery,root+'supplier-inventory',root+'overview'].includes(url.pathname))
         return route.continue()
       }
       assert.equal(method,'POST')
@@ -77,11 +77,47 @@ try {
     await submit(409)
     await expect(page.getByRole('alert')).toContainText('Attempt changed')
     phase='authorized'
+    // 011G TC01/03/05/06. Read the scoped aggregate before and after recovery
+    // in the same session. Returning after mutation must refetch even a fresh cache.
+    const dashboard = page.getByRole('link',{name:'Dashboard',exact:true})
+    async function overview(trigger,expected) {
+      const response = page.waitForResponse(origin+root+'overview')
+      await trigger()
+      const result = await response
+      assert.equal(result.status(),200)
+      const data = await result.json()
+      assert.ok(data.recentRuns.every(row=>row.partnerCode==='oem-a'))
+      assert.equal(data.recentRuns.find(row=>row.syncId===sync).deliveryState,expected)
+      await expect(page.locator('.dash-summary strong')).toHaveText(String(data.totalRuns))
+      for (const [key,counts] of [['ingestionStatus',data.ingestionCounts],['deliveryState',data.deliveryCounts]]) {
+        for (const [value,n] of Object.entries(counts)) {
+          await expect(page.locator('a[href="/runs?'+key+'='+value+'"] strong')).toHaveText(String(n))
+        }
+      }
+      for (const stamp of [data.readAtUtc,data.lastSuccessfulObservationUtc,data.lastReceiptCompletedAtUtc])
+        await expect(page.locator('time[datetime="'+stamp+'"]').first()).toBeVisible()
+      await expect(page.getByRole('link',{name:sync})).toBeVisible()
+      return data
+    }
+    await overview(()=>dashboard.click(),state)
+    const before = await overview(()=>button('Refresh').press('Enter'),state)
+    await page.getByRole('link',{name:'Failed deliveries',exact:true}).click()
+    if (state!=='confirmation_unknown') await page.getByLabel('Delivery state').selectOption(state)
     await submit(200)
     await expect(panel.getByText('Delivery confirmed')).toBeVisible()
     await expect(panel.getByText('Updated',{exact:true}).locator('..').locator('dd')).toHaveText('1')
     await expect(panel.locator('dd').first()).toHaveText(id)
     assert.equal(posts.length,3)
+    const after = await overview(()=>dashboard.click(),'delivered')
+    assert.equal(after.totalRuns,before.totalRuns)
+    assert.deepEqual(after.ingestionCounts,before.ingestionCounts)
+    assert.equal(after.deliveryCounts.delivered,before.deliveryCounts.delivered+1)
+    assert.equal(after.deliveryCounts[state],before.deliveryCounts[state]-1)
+    if (!process.env.CI) await page.screenshot({path:'test-results/overview-live.png',fullPage:true})
+    await page.getByLabel('Partner scope').selectOption('oem-b')
+    await expect(page.getByRole('alert')).toContainText('Access denied')
+    await expect(page.getByRole('table')).toHaveCount(0)
+    console.error('011G scoped overview, UTC, refresh, recovery and denial passed',state,after.totalRuns)
     await page.getByRole('link',{name:'Inventory',exact:true}).click()
     const row = page.getByRole('row').filter({hasText:'BRK-001'}).filter({hasText:'MEL'})
     await expect(row.locator('.quantity')).toHaveText(String(quantity))

@@ -1,0 +1,68 @@
+@media(min-width:1051px) {
+  header .wrap nav { gap:14px; margin-left:22px; }
+  header .wrap nav a { gap:5px; }
+  header nav svg { width:16px; height:16px; }
+}
+@media(min-width:1051px) and (max-width:1240px) {
+  header .environment { display:none; }
+}
+.dashboard { font-variant-numeric:tabular-nums; }
+.dash-line, .dash-tools { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:16px; }
+.dashboard h1 { margin:10px 0 0; font-size:clamp(32px,3.5vw,44px); }
+.dash-tools { align-items:end; gap:10px; }
+.dash-tools label { font-size:13px; font-weight:600; }
+.dash-tools select, .dash-tools button { border-radius:9px; padding:0 15px; height:42px; font-size:14px; }
+.dash-tools select { display:block; margin-top:6px; background:white; color:inherit; border:1px solid #bdcbd0; }
+.dash-tools button { margin:0; gap:8px; }
+.dashboard > p { margin:10px 0 24px; font-size:14px; }
+.dashboard [role=alert] { background:#ffebe9; color:#902e22; padding:18px; border-radius:10px; }
+.dash-summary, .breakdowns { display:grid; grid-template-columns:0.9fr 1.05fr 1.05fr; gap:18px; margin-bottom:18px; }
+.dash-card, .dash-summary > a { background:white; border-radius:15px; padding:22px 24px; border:1px solid #dce3e6; min-width:0; }
+.dash-summary > a {
+  color:white; text-decoration:none; background:url('./network.svg') right center / 70% auto no-repeat,
+    linear-gradient(125deg,#0b2d36,#0d5954); border:0;
+}
+.dash-summary > a:hover { text-decoration:underline; }
+.dashboard h2 { font-size:19px; margin:0; letter-spacing:-.4px; }
+.dash-summary h2, .dash-summary > a { font-weight:600; font-size:15px; letter-spacing:0; }
+.dash-summary strong { display:block; margin-top:9px; font-size:42px; letter-spacing:-1.4px; }
+.dash-summary .dash-card > :nth-child(2) { display:block; margin:15px 0 6px; font-size:19px; font-weight:650; letter-spacing:-.45px; }
+.dash-summary p { font-size:13px; }
+.breakdowns { grid-template-columns:0.9fr 2.15fr; }
+.dashboard .succeeded, .dashboard .delivered { --dot:#07806c; --ink:#075d4d; --tint:#dff5ee; }
+.dashboard .failed, .dashboard .failed_permanent { --dot:#cc514b; --ink:#922f23; --tint:#ffebe9; }
+.dashboard .confirmation_unknown, .dashboard .partially_succeeded { --dot:#d99515; --ink:#744702; --tint:#fff1ce; }
+.dashboard .pending { --dot:#497ebe; --ink:#234d83; --tint:#e6f0ff; }
+.dashboard .retry_pending { --dot:#c5652f; --ink:#8b3d17; --tint:#ffebde; }
+.dashboard .in_progress { --dot:#8065b4; --ink:#5a3990; --tint:#f1ebfb; }
+.dashboard .no_items { --dot:#778998; }
+.dashboard .not_applicable { --dot:#c0cdd2; }
+.distribution { display:flex; background:#edf1f3; height:9px; border-radius:8px; overflow:hidden; margin:18px 0 14px; }
+.distribution span, .metrics a::before { background:var(--dot,#98aab5); }
+.metrics { display:grid; gap:0 30px; }
+.metrics a { display:flex; gap:10px; align-items:center; padding:8px 0; color:#364e56; text-decoration:none; font-size:14px; }
+.metrics a::before { content:""; width:9px; height:9px; border-radius:50%; }
+.metrics a:hover span { text-decoration:underline; }
+.metrics strong { color:#162f36; margin-left:auto; font-size:16px; }
+.breakdowns section:last-child .metrics { grid-template-columns:1fr 1fr; }
+.recent { padding:0; }
+.recent .dash-line, .recent p { padding:20px 24px; }
+.recent .dash-line a { font-size:14px; font-weight:600; }
+.recent table { width:100%; border-collapse:collapse; font-size:14px; white-space:nowrap; text-align:left; }
+.recent td, .recent th { padding:15px 10px; border-top:1px solid #e3eaec; }
+.recent th { padding-block:11px; background:#f5f8f9; color:#40595e; font-size:13px; }
+.recent :is(td,th):first-child { padding-left:24px; font-weight:600; }
+.recent td a { font:13px ui-monospace,monospace; }
+.recent td:last-child { padding-right:24px; }
+.recent tbody tr:hover { background:#f8fcfb; }
+.pill { display:inline-block; padding:4px 9px; border-radius:6px; background:var(--tint,#edf1f6);
+  color:var(--ink,#384959); font-size:13px; font-weight:600; }
+@media(max-width:940px) {
+  .dash-summary, .breakdowns { grid-template-columns:1fr 1fr; }
+  .dash-summary > a { grid-column:1/-1; background-size:260px auto,cover; }
+  .breakdowns section:last-child .metrics { grid-template-columns:1fr; }
+}
+@media(max-width:620px) {
+  .dash-summary, .breakdowns { grid-template-columns:minmax(0,1fr); }
+  .dash-tools { justify-content:start; }
+}
