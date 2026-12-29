@@ -7,6 +7,7 @@ import { createServer } from 'vite'
 const { port, reader, manager } = JSON.parse(await text(process.stdin))
 const origin = 'http://127.0.0.1:5173'
 const directory = '/api/v1/operations/suppliers'
+const runs = '/api/v1/operations/runs'
 const sync = '/api/v1/inventory/oem-a/sync'
 const settings = directory + '/oem-a/settings'
 const pending = new Map()
@@ -31,7 +32,7 @@ try {
   const browser = await chromium.launch({ channel: 'chrome' })
   try {
     const attempts = []
-    async function session(token) {
+    async function session(token, history = false) {
       const page = await browser.newPage()
       page.setDefaultTimeout(20_000)
       await page.route(origin + '/api/**', async route => {
@@ -40,7 +41,10 @@ try {
         const method = request.method()
         const headers = request.headers()
         assert.ok(!headers.authorization && !headers.cookie)
-        assert.ok((method === 'GET' && url.pathname === directory) ||
+        if (history) {
+          assert.equal(method, 'GET')
+          assert.equal(url.pathname, runs)
+        } else assert.ok((method === 'GET' && url.pathname === directory) ||
           (method === 'PUT' && url.pathname === settings) || (method === 'POST' && url.pathname === sync))
         const id = headers['x-correlation-id']
         assert.match(id, /^[a-f0-9-]{36}$/)
@@ -57,6 +61,10 @@ try {
         if (attempts.length === 1) return route.abort('failed')
         await route.fulfill({ response })
       })
+      if (history) {
+        await page.goto(origin + '/runs?partnerCode=oem-a')
+        return page
+      }
       await page.goto(origin)
       await page.getByRole('link', { name: 'Manage suppliers' }).press('Enter')
       await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
@@ -78,6 +86,27 @@ try {
     }
     await denied.close()
 
+    // TC05/06. A separate read-only tab observes the existing supplier journey.
+    const history = await session(reader, true)
+    const initialUrl = history.url()
+    await expect(history.getByText(/No matching runs/)).toBeVisible()
+    async function refresh(total) {
+      const response = history.waitForResponse(r => r.url().startsWith(origin + runs + '?'))
+      await history.getByRole('button', { name: 'Refresh' }).click()
+      const data = await (await response).json()
+      assert.equal(history.url(), initialUrl)
+      assert.equal(data.totalCount, total)
+      await expect(history.getByRole('status')).toHaveText(total + ' matching run' + (total === 1 ? '' : 's'))
+      for (const item of data.items) {
+        const row = history.getByRole('row').filter({ hasText: item.syncId })
+        assert.equal(item.partnerCode, 'oem-a')
+        await expect(row).toContainText(item.ingestionStatus)
+        await expect(row).toContainText(item.deliveryState)
+        await expect(row).toContainText('Accepted ' + item.counts.accepted)
+      }
+      return data.items
+    }
+
     const page = await session(manager)
     const button = name => page.getByRole('button', { name, exact: true })
     const search = page.getByRole('searchbox')
@@ -90,6 +119,15 @@ try {
     await button('Sync now').dblclick()
     await expect(page.getByRole('alert')).toContainText('outcome unknown')
     assert.equal(attempts.length, 1)
+    async function firstState() {
+      const [first] = await refresh(1)
+      assert.equal(first.syncId, attempts[0].summary.syncId)
+      return first.deliveryState
+    }
+    const polling = { timeout: 30000, intervals: [500, 1000] }
+    await expect.poll(firstState, polling).toBe('confirmation_unknown')
+    process.stdout.write('confirmation_unknown\n')
+    await expect.poll(firstState, polling).toBe('delivered')
     await page.reload()
     await button('Retry same sync').press('Enter')
     const status = page.locator('.sync-result')
@@ -101,6 +139,14 @@ try {
     await expect(status).toContainText('Ingestion succeeded')
     await expect(status).not.toContainText(attempts[0].summary.syncId)
     await expect(status).toContainText(attempts[2].summary.syncId)
+    const latest = await refresh(2)
+    assert.equal(latest[0].syncId, attempts[2].summary.syncId)
+    await expect.poll(async () => (await refresh(2)).map(r => r.deliveryState),
+      { timeout: 30000, intervals: [1000] }).toEqual(['delivered', 'delivered'])
+    await history.goto(origin + '/runs?partnerCode=oem-b')
+    await expect(history.getByRole('alert')).toContainText('Access denied')
+    await expect(history.getByRole('table')).toHaveCount(0)
+    await history.close()
     await button('Disable supplier').click()
     await expect(page.getByText('Disabled', { exact: true })).toBeVisible()
     await expect(button('Sync now')).toBeDisabled()

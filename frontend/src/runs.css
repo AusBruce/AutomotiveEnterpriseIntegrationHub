@@ -1,0 +1,27 @@
+nav { flex-wrap: wrap; row-gap: 0; }
+@media (min-width: 701px) and (max-width: 1050px) {
+  header .environment { display: none; }
+  header nav { gap: 14px; margin-left: 24px; }
+}
+.history form { grid-template-columns: 1fr 1.3fr 1.3fr; }
+.history form label:first-child { grid-column: auto; }
+.history form .button { grid-column: 3; grid-row: 2; width: 58%; justify-content: center; }
+.history form button[type=button] { grid-column: 3; grid-row: 2; width: 38%; justify-self: end; }
+.history td:first-child { min-width: 180px; white-space: normal; overflow-wrap: anywhere; }
+.history td a { font: 13px monospace; }
+.history td { line-height: 1.65; }
+.history .state { display: inline-block; padding: 3px 9px; border-radius: 6px; font-size: 13px;
+  font-weight: 600; background: #edf1f6; color: #384959; }
+.history .delivered, .history .succeeded { background: #dff5ee; color: #075e4c; }
+.history .failed, .history .failed_permanent { background: #ffebe9; color: #902e22; }
+.history .confirmation_unknown, .history .partially_succeeded, .history .retry_pending {
+  background: #fff1ce; color: #754600;
+}
+@media (max-width: 880px) {
+  .history form { grid-template-columns: 1fr 1fr; }
+  .history form label:first-child { grid-column: 1 / -1; }
+  .history form button.button, .history form button[type=button] { grid-area: auto; width: 100%; }
+}
+@media (max-width: 560px) {
+  .history form { grid-template-columns: minmax(0, 1fr); }
+}

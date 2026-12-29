@@ -1,6 +1,6 @@
 # AEIH operations shell
 
-[AEIH-011A · Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) provides the workspace and a read-only connection check. [AEIH-011B · Issue #13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) adds supplier inventory. [AEIH-011C · Issue #14](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/14) adds supplier management. History and delivery pages remain unavailable. The shell contains no sample business data.
+[AEIH-011A · Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) provides the workspace and a read-only connection check. [AEIH-011B · Issue #13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) adds supplier inventory. [AEIH-011C · Issue #14](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/14) adds supplier management. [AEIH-011D · Issue #15](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/15) adds read-only run history. The deliveries page remains unavailable. The shell contains no sample business data.
 
 ## Native startup
 
@@ -147,3 +147,32 @@ The first solution test run recorded two attempts instead of one in the existing
 A temporary copy of the staged frontend passed `npm ci --ignore-scripts --no-fund` with 103 packages audited, zero reported vulnerabilities and an unchanged lockfile. `npm run typecheck`, all 117 cases in `npm test -- --maxWorkers=1`, `npm run build`, the three-file marker scan and four `npm run test:browser` cases passed. Vitest reported jsdom setup overhead. No lint script is configured. Both `npm run test:suppliers` and the existing `npm run test:live` journey passed separately against disposable providers. Final checks had no failures or skips.
 
 To roll back, stop Vite, reconcile any uncertain sync with the existing run evidence, revert the 011C commit and verify the workspace and inventory routes. Existing settings, runs and receipts remain durable. No backend changes, migration, production credentials or Azure deployment are involved.
+
+## Run history
+
+Open [Run history](http://127.0.0.1:5173/runs) after native startup. The same delegated Read role and local-only restrictions apply. For authorised synthetic results, stop Vite and run `npm run test:suppliers` from this directory with the [integration prerequisites](../docs/testing-strategy.md#integration-and-end-to-end-automation). Only that isolated runner supplies a delegated reader to the proxy.
+
+Filter by partner, acceptance time, ingestion and ERP delivery. Use ISO UTC seconds with up to seven fractional digits and a trailing Z. For one UTC day, enter midnight at the start and midnight of the following day. The start is inclusive and the end exclusive. Invalid URLs block the read until reset. Use synthetic identifiers since links appear in browser history.
+
+The [operations API](../docs/operations-v1.md#requests-and-reads) returns scoped totals and sorts by acceptance time, newest first by default. Ties use ascending partner and sync ID in either direction. Use First if a page falls outside the current results. Refresh invalidates cached history pages for this session and reads the current URL once. Concurrent writes may shift page boundaries.
+
+An absent delivery record has its own state. Only `delivered` confirms ERP delivery. Select a Sync ID to open `/runs/{syncId}?partnerCode=…`. The reserved route validates the pair’s format and reads no detail or artifact. Use browser Back to restore the list. Inspection belongs to 011E.
+
+![Synthetic filtered run with partial ingestion and uncertain ERP confirmation](../docs/operations/run-history.png)
+
+## AEIH-011D results
+
+| Case | Reproduction and expected evidence |
+| --- | --- |
+| TC-01 | [Component tests](tests/runs.test.tsx) show mixed outcomes, missing counts and separate ingestion and delivery columns. |
+| TC-02 | Component tests check invalid ranges and seven-digit boundaries. [Chrome](tests/runs.browser.ts) combines filters and restores the URL on Back, Forward and reload. |
+| TC-03 | Chrome pages through tied timestamps in server order and switches direction. Components exercise the maximum page and beyond-end totals. |
+| TC-04 | Chrome activates a Sync ID by keyboard and returns to page two. Invalid identity links trigger no reads. |
+| TC-05 | Components check loading, cancellation, cache replacement, malformed responses and safe errors. [Live Chrome](tests/suppliers.live.mjs) checks empty results and denied partner access. |
+| TC-06 | The [provider fixture](tests/suppliers_live.py) drops the first ERP acknowledgement. A separate GET-only tab compares counts and states with API responses during refresh while the supplier tab creates two runs. |
+
+Rollback by reverting the frontend and test changes and rebuilding. Verify Inventory and Suppliers still open. No migration, backend configuration, delivery or storage changes are required.
+
+Verification on macOS arm64 with .NET 10.0.405, Python 3.13.6, Node 24.24.0 and npm 11.21.3. The first 18 history tests failed before implementation. The first combined run caught a test matching a select option before refresh. Scoping the assertion to the table fixed it. After extracting shared request and schema logic and expanding scope checks, `python3 -B scripts/fast_ci.py` passed 12 Python checks, solution build (zero warnings or errors), 430 .NET tests (73.8% collector line coverage), locked npm install (zero reported vulnerabilities), typecheck, 138 Vitest tests and production build. No failures or skips in that run.
+
+The first integration run exposed a browser test reading the previous request before filter navigation settled. After waiting for the matching responses, `npm run test:browser -- --repeat-each=3` passed 15/15. Standalone Chrome warned that FORCE_COLOR overrides NO_COLOR. The synthetic build marker scan above found no matches. The final `python3 -B scripts/integration_ci.py` passed in 239.2 seconds with 55 Azurite tests, two backend acceptance runs, 5/5 Playwright tests without skips or flakes, both live Chrome journeys and resource cleanup. The reader saw totals 0 → 1 → 2, the same sync transition from confirmation_unknown to delivered, and 403 for OEM-B. Only the two intended supplier syncs fetched OEM-A, with two persisted ERP receipts and no OEM-B fetches. Hosted verification remains separate.
