@@ -254,7 +254,7 @@ As an operator, I want to retry eligible failures so I can recover without new s
 
 ### AEIH-011G — Overview
 
-Story · P1 · 3 points · Not started · Depends on 011B, 011D, 011F.
+Story · P1 · 3 points · In Progress · Depends on 011B, 011D, 011F.
 
 As an operator, I want to see current integration health so I can prioritise outstanding deliveries.
 
@@ -262,7 +262,7 @@ As an operator, I want to see current integration health so I can prioritise out
 - **Technical requirements** — Accessible query-backed metrics.
 - **Acceptance criteria** — Show actual metrics, pending and failed work, freshness and recent activity with accessible refresh and navigation.
 - **Done** — Reconcile displayed totals with API results.
-- **Verification evidence** — Pending — attach component and browser results.
+- **Verification evidence** — [Dashboard verification and screenshots](../frontend/README.md#operations-overview).
 - **Out of scope** — Forecasting.
 
 ## Local infrastructure

@@ -1,6 +1,6 @@
 # AEIH operations shell
 
-[AEIH-011A · Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) provides the workspace and a read-only connection check. [AEIH-011B · Issue #13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) adds supplier inventory. [AEIH-011C · Issue #14](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/14) adds supplier management. [AEIH-011D · Issue #15](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/15) adds read-only run history. [AEIH-011E](#run-details) and [AEIH-011F](#failed-deliveries) add evidence inspection and checked delivery recovery. The shell contains no sample business data.
+[AEIH-011A · Issue #12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) provides the workspace and a read-only connection check. [AEIH-011B · Issue #13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) adds supplier inventory. [AEIH-011C · Issue #14](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/14) adds supplier management. [AEIH-011D · Issue #15](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/15) adds read-only run history. [AEIH-011E](#run-details) and [AEIH-011F](#failed-deliveries) add evidence inspection and checked delivery recovery. [AEIH-011G](#operations-overview) adds the Dashboard. The shell contains no sample business data.
 
 ## Native startup
 
@@ -222,3 +222,27 @@ Rollback by reverting the frontend and test changes and rebuilding. Check histor
 Local verification on macOS arm64 with Python 3.13.6, .NET 10.0.405, Node 24.24.0 and npm 11.21.3 started with 28 failing focused cases. Additional tests caught an unrelated correlation echo, changed payload hash, corrupt evidence controls and mobile overflow. After fixes, `python3 -B scripts/fast_ci.py` passed 12 Python checks, the solution build with zero warnings or errors, 430 .NET tests, locked install, typecheck, 183 frontend tests and production build. The marker scan was clean. Standalone Chrome warned that FORCE_COLOR overrides NO_COLOR.
 
 `python3 -B scripts/integration_ci.py` passed in 449.2 seconds with 55 Azurite cases, two backend runs, eight Playwright cases and both live suites including cleanup. No final failures or skips. Recovery after the lost acknowledgement used one ERP GET. The known refusal used one POST. Each retained the original delivery ID and hash, made no extra OEM fetch and left one receipt per delivery. Chrome and SQLite agreed on quantities 51 and 52.
+
+## Operations overview
+
+[AEIH-011G · Issue #18](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/18) adds [Dashboard](http://127.0.0.1:5173/dashboard) to the workspace. From the repository root run `cd frontend && npm ci --ignore-scripts && npm run dev`. Ordinary development supplies no delegated identity. Use the disposable browser test below for authorised local data.
+
+The dashboard requests [Operations v1 overview](../docs/operations-v1.md#api-boundary) for all permitted partners or the selected partner. The backend applies Read permissions before aggregation. The counts cover the whole scope. Each bar shows one distribution of that same run total. Select a count to open filtered history or a recent sync ID to inspect its evidence. Recent work includes up to ten runs.
+
+API read time, last successful source observation and last verified ERP receipt are separate UTC timestamps. Hover over a timestamp for the original precision. An observation cannot establish current source freshness. A successful ingestion can still have an unknown ERP outcome. Zero means a reported count of zero. A missing required metric fails validation and a null timestamp shows Unavailable.
+
+The cache separates access scopes and partner filters. Results stay fresh for 15 seconds. Refresh repeats the scoped read. Sync and recovery invalidate affected queries. While loading or after an error the page hides prior totals. Retry is an explicit read. No client-side credential or dashboard write is required.
+
+Stop Vite before running browser tests. From frontend with the [local provider prerequisites](../docs/testing-strategy.md#integration-and-end-to-end-automation):
+
+| Cases | Command | Evidence |
+| --- | --- | --- |
+| TC01–06 | `npm test -- tests/overview.test.tsx` | Complete metric maps, exact UTC values, empty and invalid responses, permission changes, cancellation and supplier sync invalidation |
+| TC01–06 | `npm run build && npm run test:browser -- overview.browser.ts` | [Mixed synthetic fixture](../docs/operations/dashboard.png), keyboard navigation, query filters, scope denial and mobile width |
+| TC01/03/05/06 | `npm run test:live` | [Real synthetic backend](../docs/operations/dashboard-live.png), scoped totals and timestamps, direct refresh, recovery invalidation and forbidden OEM-B access |
+
+The [Chrome fixture](tests/overviewFixture.ts) deliberately has more runs than the recent list. The [live driver](tests/recovery.live.mjs) checks each displayed count against the real Functions response. Outside CI it writes the latest desktop view to `test-results/overview-live.png`. Revert the frontend and test revision and rebuild to roll back. Verify the existing history, inventory and recovery pages. There are no migrations or backend changes.
+
+Local verification on macOS arm64 with .NET 10.0.405, Python 3.13.6, Node 24.24.0 and npm 11.21.3 started with 16 failing overview cases. The first browser run exposed a wrapped desktop header and an ambiguous Pending selector. Typecheck caught a layout assertion using an HTML-only property. The corrected assertion uses the element bounding rectangle. Standalone Chrome warned that FORCE_COLOR overrides NO_COLOR.
+
+From the repository root, `python3 -B scripts/fast_ci.py` passed 12 Python checks, solution build with zero warnings or errors, 430 .NET tests, locked npm install, typecheck, 201 frontend tests including 18 overview cases and production build. The marker scan was clean. `python3 -B scripts/integration_ci.py` passed in 279.1 seconds with 55 Azurite cases, two backend acceptance runs, nine Playwright cases, both live Chrome suites and cleanup. No final failures or skips. The live dashboard showed two runs during reconciliation and three during retry. Each recovery added one confirmed delivery without changing ingestion totals.

@@ -15,6 +15,7 @@ function deliveryRoute(path: string, recovery: boolean) {
 
 export function allowRead(method: string | undefined, path: string | undefined, host: string | undefined) {
   if (host !== localHost + ':' + localPort || method !== 'GET' || !path) return false
+  if (/^\/api\/v1\/operations\/overview(?:\?partnerCode=(?:oem-a|oem-b))?$/.test(path)) return true
   if (deliveryRoute(path, false)) return true
   if (path.startsWith(runsPath + '/')) {
     const [resource, search] = path.slice(runsPath.length + 1).split('?')

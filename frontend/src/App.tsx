@@ -5,6 +5,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { localAccess, OperationsError } from './operations'
 import { createCache, inventoryQuery } from './queries'
 import { Inventory } from './Inventory'
+import { Dashboard } from './Dashboard'
 import { FailedDeliveries } from './FailedDeliveries'
 import { RunDetails } from './RunDetails'
 import { RunHistory } from './RunHistory'
@@ -17,7 +18,7 @@ const icons = {
   building: 'M2 21h20 M4 21V4l10-2v19 M14 9h6v12 M8 7h2 M8 11h2 M8 15h2 M8 21v-2h2v2',
   history: 'M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2',
   truck: 'M3 17H2V5h13v12H9 M15 9h4l3 4v4h-1 M15 17h1 M6 14.5a2.5 2.5 0 1 0 .01 0 M18.5 14.5a2.5 2.5 0 1 0 .01 0',
-  lock: 'M6 10h12v10H6z M8 10V7a4 4 0 0 1 8 0v3 M12 14v2',
+  dashboard: 'M3 3v18h18 M8 17V9 M13 17V4 M18 17v-6',
   monitor: 'M3 4h18v13H3z M12 17v4 M8 21h8',
   arrow: 'M4 12h16 M13 5l7 7-7 7',
   refresh: 'M20 10a8.5 8.5 0 1 0 0 5 M20 4v6h-6',
@@ -38,6 +39,11 @@ function Workspace() {
     </section>
     <h2>Workspace modules</h2>
     <ul className="modules">
+      <li>
+        <span className="tile"><Icon name="dashboard" /></span>
+        <div><h3><Link to="/dashboard">Operations overview</Link></h3><p>Ingestion, delivery and recent runs.</p></div>
+        <Icon name="arrow" />
+      </li>
       <li>
         <span className="tile"><Icon name="box" /></span>
         <div><h3><Link to="/inventory">Supplier inventory</Link></h3>
@@ -121,6 +127,7 @@ function Shell({ scope }: { scope: string }) {
       <nav aria-label="Primary">
         <NavLink to="/" end><Icon name="workspace" />Workspace</NavLink>
         <NavLink to="/connection"><Icon name="connection" />API connection</NavLink>
+        <NavLink to="/dashboard"><Icon name="dashboard" />Dashboard</NavLink>
         <NavLink to="/inventory"><Icon name="box" />Inventory</NavLink>
         <NavLink to="/suppliers"><Icon name="building" />Suppliers</NavLink>
         <NavLink to="/runs"><Icon name="history" />Run history</NavLink>
@@ -132,6 +139,7 @@ function Shell({ scope }: { scope: string }) {
       <Routes>
         <Route path="/" element={<Workspace />} />
         <Route path="/connection" element={<Connection scope={scope} />} />
+        <Route path="/dashboard" element={<Dashboard scope={scope} />} />
         <Route path="/inventory" element={<Inventory scope={scope} />} />
         <Route path="/suppliers" element={<Suppliers scope={scope} />} />
         <Route path="/deliveries" element={<FailedDeliveries scope={scope} />} />
