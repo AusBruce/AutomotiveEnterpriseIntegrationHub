@@ -1,23 +1,12 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { partner } from './inventoryParams'
 import { errors } from './messages'
 import { OperationsError } from './operations'
-import { id, readRuns, run, serializeRuns, type RunParams } from './runParams'
+import { readRuns, run, serializeRuns, type RunParams } from './runParams'
 import { runQuery } from './runQuery'
 import './runs.css'
-
-export function RunLink() {
-  const [query] = useSearchParams()
-  const valid = id.safeParse(useParams().syncId).success && query.size === 1 &&
-    partner.safeParse(query.get('partnerCode')).success
-  return <section className="panel">
-    <h1 tabIndex={-1}>{valid ? 'Run details' : 'Invalid run link'}</h1>
-    {valid && <p>Run inspection is unavailable. Use your browser’s Back button to return to filtered results.</p>}
-    <Link to="/runs">All runs</Link>
-  </section>
-}
 
 export function RunHistory({ scope }: { scope: string }) {
   const [query, setQuery] = useSearchParams()
@@ -75,6 +64,7 @@ function timestamp(value: string) {
 }
 
 function Results({ scope, params, change }: Controls & { scope: string }) {
+  const historySearch = useLocation().search
   const cache = useQueryClient()
   const query = useQuery(runQuery(scope, params))
   const { data, isFetching } = query
@@ -113,7 +103,7 @@ function Results({ scope, params, change }: Controls & { scope: string }) {
             </tr></thead>
             <tbody>{data.items.map(r => <tr key={r.partnerCode + r.syncId}>
               <td><strong>{r.partnerCode}</strong><br />
-                <Link to={'/runs/' + r.syncId + '?partnerCode=' + r.partnerCode}>{r.syncId}</Link></td>
+                <Link state={{historySearch}} to={'/runs/' + r.syncId + '?partnerCode=' + r.partnerCode}>{r.syncId}</Link></td>
               <td>{timestamp(r.acceptedAtUtc)}<br />
                 {r.observedAtUtc ? timestamp(r.observedAtUtc) : 'No observation'}</td>
               <td><span className={'state ' + r.ingestionStatus}>{r.ingestionStatus}</span></td>

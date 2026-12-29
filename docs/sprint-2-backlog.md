@@ -228,7 +228,7 @@ As an operator, I want to filter integration history so I can locate affected ru
 
 ### AEIH-011E — Run details
 
-Story · P1 · 5 points · Not started · Depends on 011D.
+Story · P1 · 5 points · In Progress · Depends on 011D.
 
 As a support analyst, I want to inspect run evidence so I can diagnose rejected inventory.
 
@@ -236,7 +236,7 @@ As a support analyst, I want to inspect run evidence so I can diagnose rejected 
 - **Technical requirements** — Render raw text safely and show matching receipt.
 - **Acceptance criteria** — Show IDs, timeline, counts, rejections, attempts and receipt. Protect payloads and render malformed text safely.
 - **Done** — Verify restricted inspection and malformed input.
-- **Verification evidence** — Pending — attach component and browser results.
+- **Verification evidence** — [Run details and verification](../frontend/README.md#run-details).
 - **Out of scope** — Storage credentials in browser.
 
 ### AEIH-011F — Failed deliveries

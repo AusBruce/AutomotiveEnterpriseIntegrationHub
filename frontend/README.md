@@ -156,7 +156,7 @@ Filter by partner, acceptance time, ingestion and ERP delivery. Use ISO UTC seco
 
 The [operations API](../docs/operations-v1.md#requests-and-reads) returns scoped totals and sorts by acceptance time, newest first by default. Ties use ascending partner and sync ID in either direction. Use First if a page falls outside the current results. Refresh invalidates cached history pages for this session and reads the current URL once. Concurrent writes may shift page boundaries.
 
-An absent delivery record has its own state. Only `delivered` confirms ERP delivery. Select a Sync ID to open `/runs/{syncId}?partnerCode=…`. The reserved route validates the pair’s format and reads no detail or artifact. Use browser Back to restore the list. Inspection belongs to 011E.
+An absent delivery record has its own state. Only `delivered` confirms ERP delivery. Select a Sync ID to open `/runs/{syncId}?partnerCode=…`. The details page reads the matching run. Back to run history restores the list filters.
 
 ![Synthetic filtered run with partial ingestion and uncertain ERP confirmation](../docs/operations/run-history.png)
 
@@ -176,3 +176,23 @@ Rollback by reverting the frontend and test changes and rebuilding. Verify Inven
 Verification on macOS arm64 with .NET 10.0.405, Python 3.13.6, Node 24.24.0 and npm 11.21.3. The first 18 history tests failed before implementation. The first combined run caught a test matching a select option before refresh. Scoping the assertion to the table fixed it. After extracting shared request and schema logic and expanding scope checks, `python3 -B scripts/fast_ci.py` passed 12 Python checks, solution build (zero warnings or errors), 430 .NET tests (73.8% collector line coverage), locked npm install (zero reported vulnerabilities), typecheck, 138 Vitest tests and production build. No failures or skips in that run.
 
 The first integration run exposed a browser test reading the previous request before filter navigation settled. After waiting for the matching responses, `npm run test:browser -- --repeat-each=3` passed 15/15. Standalone Chrome warned that FORCE_COLOR overrides NO_COLOR. The synthetic build marker scan above found no matches. The final `python3 -B scripts/integration_ci.py` passed in 239.2 seconds with 55 Azurite tests, two backend acceptance runs, 5/5 Playwright tests without skips or flakes, both live Chrome journeys and resource cleanup. The reader saw totals 0 → 1 → 2, the same sync transition from confirmation_unknown to delivered, and 403 for OEM-B. Only the two intended supplier syncs fetched OEM-A, with two persisted ERP receipts and no OEM-B fetches. Hosted verification remains separate.
+
+## Run details
+
+In the local [Run history](http://127.0.0.1:5173/runs), select a sync ID. A direct link takes the form `/runs/{syncId}?partnerCode=oem-a`. The page reads the run summary with delegated Read permission. Use Refresh details to reread the run and its verified receipt summary. Refresh closes open evidence previews. Follow Back to run history to restore the originating filters.
+
+Inspect raw, canonical, rejections or receipt independently with the matching partner Inspect permission. Open two panels for comparison. Raw previews retain backend redaction and truncation indicators. Canonical and rejection panels page through 25 records at a time. The viewer limits displayed text to 65,536 characters per panel. Receipt counters distinguish inserts and updates from unchanged or stale rows.
+
+From the repository root, run `cd frontend && npm ci --ignore-scripts && npm run dev`. For an authorised local demonstration, stop Vite and run `npm run test:suppliers` from frontend. The runner starts disposable providers, creates synthetic runs and checks both reader and inspector views in Chrome.
+
+[Issue #16](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/16) · [Synthetic screenshot](../docs/operations/run-details.png) · [Component and contract cases](tests/details.test.tsx) · [Browser navigation](tests/details.browser.ts) · [Live provider journey](tests/suppliers.live.mjs)
+
+Rollback by reverting the frontend revision and rebuilding. The existing run records and protected operations API require no migration.
+
+The first 11 component cases failed against the placeholder. Fast CI on macOS arm64 (.NET 10.0.405, Node 24.24.0, npm 11.21.3) passed 12 Python checks, 430 .NET tests, 151 Vitest tests, typecheck and the production build. Solution build reported zero warnings and errors. Live verification uses distinct delegated Read and Inspect permissions. Refresh waits for the selected run's response, closes previews and restores the originating URL on return. Standalone Chrome emitted a FORCE_COLOR/NO_COLOR warning.
+
+The [post-merge main run](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/52429753080) failed at backend-1. The child log was temporary and the run retained no artifacts. The merge and its tested second parent have the same Git tree. An independent local execution of the exact backend acceptance command on the merge passed TC-01 through TC-10. The original failure's cause remains undetermined.
+
+The live receipt assertion initially used a run snapshot taken before delivery assignment. It now compares the receipt with the confirmed row for the same sync ID. A component assertion matching both ingestion status and code now checks each labelled field. The production marker scan found no matches.
+
+From the repository root, `python3 -B scripts/fast_ci.py` runs the build, typecheck and component checks above. The final `python3 -B scripts/integration_ci.py` passed in 181.1 seconds with 55 Azurite tests, two backend acceptance runs, seven Playwright cases, both live Chrome journeys and cleanup. No final failures or skips. From frontend, reproduce TC01–06 with `npm test -- tests/details.test.tsx`, TC02/04/05/07 with `npm run test:browser -- details.browser.ts` after building, and the real reader denial, authorised inspection and refresh with `npm run test:suppliers`.

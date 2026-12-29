@@ -39,7 +39,8 @@ def exercise(host):
     with subprocess.Popen(["node", "tests/suppliers.live.mjs"], text=True, stdin=subprocess.PIPE,
                           stdout=subprocess.PIPE) as browser:
         try:
-            browser.stdin.write(json.dumps(dict(port=host.func_port, reader=reader, manager=manager)))
+            browser.stdin.write(json.dumps(dict(port=host.func_port, reader=reader, manager=manager,
+                                                inspector=operator(host, "Read.oem-a", "Inspect.oem-a"))))
             browser.stdin.close()
             browser.stdin = None
             assert select.select([browser.stdout], [], [], 90)[0], "History observation timeout"

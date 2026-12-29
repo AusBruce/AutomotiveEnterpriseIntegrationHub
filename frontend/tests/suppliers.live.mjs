@@ -4,7 +4,7 @@ import { text } from 'node:stream/consumers'
 import { chromium, expect } from '@playwright/test'
 import { createServer } from 'vite'
 
-const { port, reader, manager } = JSON.parse(await text(process.stdin))
+const { port, reader, manager, inspector } = JSON.parse(await text(process.stdin))
 const origin = 'http://127.0.0.1:5173'
 const directory = '/api/v1/operations/suppliers'
 const runs = '/api/v1/operations/runs'
@@ -43,7 +43,12 @@ try {
         assert.ok(!headers.authorization && !headers.cookie)
         if (history) {
           assert.equal(method, 'GET')
-          assert.equal(url.pathname, runs)
+          const known = attempts.some(({summary}) => {
+            const detail = runs + '/' + summary.syncId
+            return url.searchParams.get('partnerCode') === 'oem-a' && (url.pathname === detail ||
+              ['raw','canonical','rejections','receipt'].some(kind => url.pathname === detail + '/artifacts/' + kind))
+          })
+          assert.ok(url.pathname === runs || known)
         } else assert.ok((method === 'GET' && url.pathname === directory) ||
           (method === 'PUT' && url.pathname === settings) || (method === 'POST' && url.pathname === sync))
         const id = headers['x-correlation-id']
@@ -141,8 +146,36 @@ try {
     await expect(status).toContainText(attempts[2].summary.syncId)
     const latest = await refresh(2)
     assert.equal(latest[0].syncId, attempts[2].summary.syncId)
-    await expect.poll(async () => (await refresh(2)).map(r => r.deliveryState),
+    let confirmed
+    await expect.poll(async () => {
+      confirmed = await refresh(2)
+      return confirmed.map(r => r.deliveryState)
+    },
       { timeout: 30000, intervals: [1000] }).toEqual(['delivered', 'delivered'])
+    await history.getByRole('link', { name: latest[0].syncId }).press('Enter')
+    await history.getByRole('button', { name: 'Inspect raw' }).click()
+    await expect(history.getByRole('alert')).toContainText('Access denied')
+    const inspect = await session(inspector, true)
+    await inspect.getByRole('link', { name: latest[0].syncId }).press('Enter')
+    await expect(inspect.getByText(latest[0].correlationId, { exact:true })).toBeVisible()
+    for (const kind of ['raw','canonical','rejections','receipt']) {
+      await inspect.getByRole('button', { name: 'Inspect ' + kind }).press('Enter')
+      await expect(inspect.locator('pre[aria-label="' + kind + ' evidence"]')).toBeVisible()
+    }
+    const delivered = confirmed.find(row => row.syncId === latest[0].syncId)
+    assert.ok(delivered?.deliveryId)
+    await expect(inspect.locator('pre[aria-label="receipt evidence"]')).toContainText(delivered.deliveryId)
+    const refreshed = inspect.waitForResponse(response => {
+      const url = new URL(response.url())
+      return url.pathname === runs + '/' + latest[0].syncId && url.searchParams.get('partnerCode') === 'oem-a'
+    })
+    await inspect.getByRole('button', { name:'Refresh details' }).click()
+    assert.equal((await refreshed).status(), 200)
+    await expect(inspect.locator('pre')).toHaveCount(0)
+    await expect(inspect.getByText(latest[0].correlationId, { exact:true })).toBeVisible()
+    await inspect.getByRole('link', { name:'Back to run history' }).click()
+    await expect(inspect).toHaveURL(initialUrl)
+    await inspect.close()
     await history.goto(origin + '/runs?partnerCode=oem-b')
     await expect(history.getByRole('alert')).toContainText('Access denied')
     await expect(history.getByRole('table')).toHaveCount(0)

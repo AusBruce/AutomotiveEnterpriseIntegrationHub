@@ -13,7 +13,7 @@ export class RequestError extends OperationsError {
   }
 }
 
-export async function send(url: string, options: RequestInit) {
+export async function send(url: string, options: RequestInit, maxBytes?: number) {
   if (!localAccess(import.meta.env.DEV, location.origin)) throw new OperationsError('disabled')
   const correlation = crypto.randomUUID()
   const headers = new Headers(options.headers)
@@ -28,7 +28,13 @@ export async function send(url: string, options: RequestInit) {
   }
   const echo = response.headers.get('X-Correlation-ID')
   const json = response.headers.get('Content-Type')?.split(';')[0]?.trim().toLowerCase() === 'application/json'
-  const body: unknown = json ? await response.json().catch(() => null) : null
+  const source = json && maxBytes && response.body
+    ? await boundedText(response.body, maxBytes)
+    : undefined
+  let body: unknown = null
+  if (source !== undefined) {
+    try { body = JSON.parse(source) } catch { /* The caller reports invalid evidence. */ }
+  } else if (json) body = await response.json().catch(() => null)
   if (response.status !== 200) {
     const error = problem.safeParse(body).data
     const hint = response.headers.get('Retry-After') ?? ''
@@ -38,5 +44,29 @@ export async function send(url: string, options: RequestInit) {
   }
   // A replay returns the original correlation, verified against the summary below.
   if (options.method !== 'POST' && echo !== correlation) throw new RequestError(200)
-  return { body, echo, etag: response.headers.get('ETag') }
+  return { body, source, echo, etag: response.headers.get('ETag') }
+}
+
+async function boundedText(stream: ReadableStream<Uint8Array>, limit: number) {
+  const reader = stream.getReader()
+  const decoder = new TextDecoder()
+  let bytes = 0
+  let text = ''
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > limit) {
+        await reader.cancel()
+        throw new RequestError(200)
+      }
+      text += decoder.decode(value, { stream: true })
+    }
+    return text + decoder.decode()
+  } catch {
+    throw new RequestError(200)
+  } finally {
+    reader.releaseLock()
+  }
 }

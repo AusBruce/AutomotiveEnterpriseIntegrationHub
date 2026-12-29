@@ -1,0 +1,11 @@
+.detail > section { margin-top: 20px; padding: 22px; background: white; border: 1px solid #dce3e6; border-radius: 15px; }
+.detail h1 { margin-top: 12px; }
+.detail h2 { margin: 0 0 14px; }
+.detail .facts, .evidence-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); gap: 16px; }
+.detail .facts { margin: 0; }
+.detail dt { color: #52636a; font-size: 13px; }
+.detail dd { margin: 5px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.detail li { overflow-wrap: anywhere; }
+.evidence-grid { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 16px; align-items: start; }
+.inspection pre { max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: #f5f8f9; }
+@media(max-width:700px) { .evidence-grid { grid-template-columns:minmax(0,1fr); } }
