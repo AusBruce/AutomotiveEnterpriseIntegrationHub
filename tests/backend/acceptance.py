@@ -91,6 +91,12 @@ def initial(h):
     assert a["syncId"] == active["syncId"] and a["correlationId"] == active["correlationId"]
     bkey = str(uuid4())
     b = h.sync(B, bkey)
+    right = verify_pair(h, a, key, b, bkey)
+    operations.settings(h, a, key)
+    return right
+
+
+def verify_pair(h, a, key, b, bkey):
     left = check_run(h, a, key, h.feeds[A])
     right = check_run(h, b, bkey, h.feeds[B])
     totals(left["receipt"], (2, 1, 1, 0, 0))
@@ -103,10 +109,11 @@ def initial(h):
     assert (page["totalCount"], page["totalPages"], len(page["items"])) == (4, 2, 2)
     brake = h.brake()
     assert brake["availableQuantity"] == 50
+    assert h.provenance() == [(a["syncId"], left["deliveryId"])]
     h.start_erp()
     assert h.brake() == brake == h.erp(INVENTORY + "/" + str(brake["inventoryId"]))
     assert h.rows() == expected and h.count() == 3
-    print("TC-01/02 health, active 409 Retry-After 5, restart", expected, "3 receipts")
+    print("TC-01/02 health, restart", expected, "3 receipts")
 
     # TC-03. Replays under new trace IDs, changed bytes and alternate logical key.
     before = h.snapshot()
@@ -120,7 +127,6 @@ def initial(h):
     assert h.snapshot() == before
     print("TC-03 fetches", h.fetches, "4 identical receipts, two 409 conflicts, SQL unchanged")
     operations.reads(h, a, left, right)
-    operations.settings(h, a, key)
     return right
 
 
@@ -133,12 +139,14 @@ def variants(h):
     row = source["inventory"][0]
     before = h.other_rows()
     start = h.count()
+    ids = []
     mixed = [row, dict(row, sku="OUT", warehouse="PER"), dict(row, sku="BAD", stock=-1)]
     for rows, counts in [(mixed, (3, 1, 1, 1)), ([], (0, 0, 0, 0)), ([dict(row, stock=-1)], None)]:
         key = str(uuid4())
         h.feeds[A] = encode(dict(source, inventory=rows))
         if counts:
             summary = h.sync(A, key)
+            ids.append(summary["syncId"])
             record = check_run(h, summary, key, h.feeds[A], counts,
                                "delivered" if rows else "no_items")
             if rows:
@@ -148,10 +156,12 @@ def variants(h):
                 assert h.fetches == fetches and h.snapshot() == persisted
         else:
             failure(h, key, 502, "invalid_upstream_payload", 1)
+            ids.append(h.failed[-1])
             assert h.manifest(A, key)["result"]["counts"]["rejected"] == 1
         assert h.other_rows() == before and h.count() == start + 1
     h.feeds[A] = original
     print("TC-04 mixed/empty/all-invalid, one receipt, unrelated rows intact")
+    return ids
 
 
 def ordering(h):
@@ -299,7 +309,7 @@ def storage_unavailable(h):
     print("TC-07 Azurite stopped, 503 storage_unavailable, no fetch or delivery")
 
 
-def integrity(h):
+def integrity(h, receipts=10):
     assert h.sql("PRAGMA integrity_check") == [("ok",)] and not h.sql("PRAGMA foreign_key_check")
     assert h.sql("PRAGMA foreign_key_list(SupplierInventory)")
     assert h.sql("SELECT MigrationId FROM __EFMigrationsHistory") == [("20261217100716_InitialMockErp",)]
@@ -311,7 +321,7 @@ def integrity(h):
         indexes = h.sql(f"SELECT name FROM pragma_index_list('{table}') WHERE [unique]=1")
         assert columns in [",".join(c[0] for c in h.sql("SELECT name FROM pragma_index_info(?) ORDER BY seqno", index))
                            for index in indexes]
-    assert len(h.rows()) == 4 and h.count() == 10
+    assert len(h.rows()) == 4 and h.count() == receipts
     print("TC-10 migration, unique keys, integrity ok, FK violations 0, rows 4, receipts", h.count())
 
 

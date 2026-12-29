@@ -80,6 +80,19 @@ class BundleTests(unittest.TestCase):
         log.write_text("PASS npm run build (3.2s)\n")
         bundle.gate(self.root, self.root, "fast_ci", 1)
 
+    @patch.object(bundle, "step")
+    def test_full_stack_gate_preserves_previous_baseline(self, step):
+        log = self.root / "integration_ci.log"
+        log.write_text("PASS provider, backend x2, browser x3 and cleanup\n")
+        bundle.gate(self.root, self.root, "integration_ci", 1)
+        journey = self.root / "frontend/tests/acceptance_live.py"
+        journey.parent.mkdir(parents=True)
+        journey.touch()
+        with self.assertRaisesRegex(bundle.Invalid, "incomplete"):
+            bundle.gate(self.root, self.root, "integration_ci", 1)
+        log.write_text("PASS provider, backend x2, browser x4 and cleanup\n")
+        bundle.gate(self.root, self.root, "integration_ci", 1)
+
     @patch.object(bundle, "step", side_effect=ci.Failure("failed"))
     def test_failed_stage_report_omits_raw_output(self, step):
         (self.root / "integration_ci.log").write_text("Running inventory\nFAIL secret marker\n")
