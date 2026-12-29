@@ -7,6 +7,7 @@ test('011D TC01–04 keyboard navigation, tied pages, URL history and reload', a
   await page.route('**/api/**', async route => {
     const request = route.request()
     const url = new URL(request.url())
+    if (url.pathname === '/api/v1/operations/runs/' + rows[1]!.syncId) return route.fulfill({status:404,json:{}})
     expect(url.pathname).toBe('/api/v1/operations/runs')
     expect(request.method()).toBe('GET')
     const params = url.searchParams

@@ -5,7 +5,8 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { localAccess, OperationsError } from './operations'
 import { createCache, inventoryQuery } from './queries'
 import { Inventory } from './Inventory'
-import { RunHistory, RunLink } from './RunHistory'
+import { RunDetails } from './RunDetails'
+import { RunHistory } from './RunHistory'
 import { Suppliers } from './Suppliers'
 
 const icons = {
@@ -132,7 +133,7 @@ function Shell({ scope }: { scope: string }) {
         <Route path="/inventory" element={<Inventory scope={scope} />} />
         <Route path="/suppliers" element={<Suppliers scope={scope} />} />
         <Route path="/runs" element={<RunHistory scope={scope} />} />
-        <Route path="/runs/:syncId" element={<RunLink />} />
+        <Route path="/runs/:syncId" element={<RunDetails scope={scope} />} />
         <Route path="*" element={<section className="panel">
           <h1 tabIndex={-1}>Page not found</h1>
           <Link to="/">Back to workspace</Link>

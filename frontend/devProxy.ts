@@ -1,7 +1,7 @@
 import type { IncomingHttpHeaders } from 'node:http'
 import { z } from 'zod'
 import { inventoryPath, partner, readParams } from './src/inventoryParams.ts'
-import { runsPath, readRuns } from './src/runParams.ts'
+import { id, runsPath, readRuns } from './src/runParams.ts'
 import { supplierFilters, supplierPath, version } from './src/supplierParams.ts'
 
 // Fixed Functions origin. No application secrets or user-provided destinations.
@@ -10,6 +10,19 @@ export const localPort = 5173
 
 export function allowRead(method: string | undefined, path: string | undefined, host: string | undefined) {
   if (host !== localHost + ':' + localPort || method !== 'GET' || !path) return false
+  if (path.startsWith(runsPath + '/')) {
+    const [resource, search] = path.slice(runsPath.length + 1).split('?')
+    const parts = resource!.split('/')
+    const [sync, segment, kind] = parts
+    if (!id.safeParse(sync).success || path.split('?').length !== 2) return false
+    const query = new URLSearchParams(search)
+    if (!partner.safeParse(query.get('partnerCode')).success || query.getAll('partnerCode').length !== 1) return false
+    if (parts.length === 1) return query.size === 1
+    if (parts.length !== 3 || segment !== 'artifacts' || !['raw','canonical','rejections','receipt'].includes(kind!)) return false
+    if (query.size === 1) return true
+    return (kind === 'canonical' || kind === 'rejections') && query.size === 2 &&
+      /^[1-9][0-9]*$/.test(query.get('page') ?? '') && Number(query.get('page')) <= 2147483647
+  }
   if (path === runsPath) return true
   if (path.startsWith(runsPath + '?'))
     return readRuns(new URLSearchParams(path.slice(runsPath.length + 1))) !== null
