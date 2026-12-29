@@ -241,7 +241,7 @@ As a support analyst, I want to inspect run evidence so I can diagnose rejected 
 
 ### AEIH-011F — Failed deliveries
 
-Story · P0 · 5 points · Not started · Depends on 011A, 009G, 009I.
+Story · P0 · 5 points · In Progress · Depends on 011A, 009G, 009I.
 
 As an operator, I want to retry eligible failures so I can recover without new supplier calls.
 
@@ -249,7 +249,7 @@ As an operator, I want to retry eligible failures so I can recover without new s
 - **Technical requirements** — Authorised mutation and status invalidation.
 - **Acceptance criteria** — Explain uncertain and failed states, enforce retry eligibility, prevent double clicks and refresh original delivery.
 - **Done** — Verify identity and repeated-click blocking.
-- **Verification evidence** — Pending — attach component and browser results.
+- **Verification evidence** — [Recovery tests and screenshots](../frontend/README.md#failed-deliveries).
 - **Out of scope** — Override conflicts.
 
 ### AEIH-011G — Overview

@@ -1,0 +1,36 @@
+.delivery-grid { display:grid; grid-template-columns:minmax(285px, 1fr) minmax(0, 2fr); gap:20px; align-items:start; }
+.deliveries .results-bar, .record-heading, .deliveries .action { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.deliveries .queue > button { display:grid; width:100%; grid-template-columns:auto auto; text-align:left; gap:8px;
+  align-items:center; border:none; border-top:1px solid #e3eaec; border-radius:0; padding:18px 20px; }
+.queue .state { justify-self:end; }
+.queue code, .queue time { grid-column:1/-1; font-size:13px; overflow-wrap:anywhere; }
+.deliveries button[aria-pressed=true] { background:#eaf7f4; box-shadow:inset 4px 0 #087364; }
+.queue p { padding:0 20px; }
+.deliveries .record { padding:22px; overflow-wrap:anywhere; }
+.record .results-bar { padding:0 0 16px; border-bottom:1px solid #e3eaec; }
+.record h2 { margin:0; }
+.record-heading { margin-top:18px; }
+.delivery-facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr)); gap:18px; margin-block:24px; }
+.record > .delivery-facts > div:is(:first-child,:nth-child(2),:last-child) { grid-column:1/-1; }
+.delivery-facts dt { color:#52636a; font-size:13px; }
+.delivery-facts dd { font-weight:600; margin:6px 0 0; }
+.record [role], .confirmed, .deliveries > [role=alert] { background:#eaf7f4; padding:14px; border-radius:10px; }
+.deliveries [role=alert] { color:#902e22; background:#ffebe9; }
+.deliveries .action { border-top:1px solid #dce3e6; padding-top:16px; justify-content:flex-end; }
+.action p { flex:1 1 200px; font-size:14px; margin:0; }
+.deliveries dialog { width:min(460px,90%); border:0; border-radius:16px; padding:26px; color:inherit; }
+.deliveries dialog::backdrop { background:#0b2d3680; }
+.deliveries dialog h2, .deliveries dialog p { margin-bottom:16px; }
+.record > p { margin-block:14px; }
+.confirmed .delivery-facts { grid-template-columns:repeat(auto-fit,minmax(85px,1fr)); }
+@media(max-width:820px) {
+  .delivery-grid { grid-template-columns:minmax(0,1fr); }
+  .deliveries .results-bar label, .deliveries .results-bar select { display:block; white-space:normal; width:100%; margin:4px 0; }
+  .queue code { min-width:0; }
+  .queue { max-height:320px; overflow:auto; }
+}
+@media(min-width:1051px) {
+  header nav { gap:16px; margin-left:26px; }
+  header nav a { font-size:14px; gap:6px; }
+  header .environment { white-space:nowrap; }
+}

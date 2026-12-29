@@ -94,8 +94,11 @@ class Handler(BaseHTTPRequestHandler):
         assert self.headers["Authorization"] == "Bearer " + h.token
         uid = self.headers["Idempotency-Key"] if body else self.path.split("/")[-1]
         trace = self.headers["X-Correlation-ID"]
-        drop = h.fault == "lose" and body is not None
-        if h.fault == "exhaust":
+        drop = h.fault in ("lose", "lost_exhaust") and body is not None
+        if h.fault == "throttle":
+            # Known refusal. Retry-After exceeds one cycle's remaining budget.
+            status, headers, data = 429, {"X-Correlation-ID": trace, "Retry-After": "16"}, b"{}"
+        elif h.fault == "exhaust" or (h.fault == "lost_exhaust" and not body):
             status, headers, data = 503 if body else 403, {"X-Correlation-ID": trace}, b"{}"
         elif h.fault == "outage" or (h.fault == "lose" and not body):
             status, headers, data = 503, {"X-Correlation-ID": trace}, b"{}"

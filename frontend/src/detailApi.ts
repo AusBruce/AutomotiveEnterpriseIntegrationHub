@@ -10,7 +10,7 @@ const code = z.string().regex(/^[a-zA-Z0-9_.-]{1,128}$/)
 const receiptFields = { completedAtUtc: instant, received: integer, inserted: integer, updated: integer,
   unchanged: integer, stale: integer }
 const summary = z.strictObject(receiptFields).refine(r => r.received === r.inserted + r.updated + r.unchanged + r.stale)
-const delivery = z.strictObject({ ...identity, deliveryId: id, deliveryState: run.shape.deliveryState,
+export const delivery = z.strictObject({ ...identity, deliveryId: id, deliveryState: run.shape.deliveryState,
   quarantined:z.boolean(), attempt:integer, postAttempts:integer, automaticCycles:integer, cycleAttempt:integer,
   isLookup:z.boolean(), startedAtUtc:instant.nullable(), nextEligibleAtUtc:instant.nullable(), autoEnabled:z.boolean(),
   code:code.nullable(), statusCode:integer.nullable(), retryAfterSeconds:integer.nullable(), mappingRevision:z.string(),

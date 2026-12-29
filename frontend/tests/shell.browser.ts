@@ -39,7 +39,7 @@ test('TC02 mobile navigation and unknown routes do not overflow', async ({ page 
   await page.setViewportSize({ width: 320, height: 700 })
   await page.goto('/unknown/route')
   await page.getByRole('link', { name: 'Back to workspace' }).click()
-  await expect(page.getByText('Unavailable')).toHaveCount(1)
+  await expect(page.getByRole('link', { name: 'Failed deliveries' })).toHaveCount(2)
   await expect(page.getByRole('link', { name: 'Manage suppliers' })).toHaveAttribute('href', '/suppliers')
   await expect(page.getByRole('link', { name: 'Supplier inventory' })).toHaveAttribute('href', '/inventory')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
