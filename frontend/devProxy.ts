@@ -1,6 +1,7 @@
 import type { IncomingHttpHeaders } from 'node:http'
 import { z } from 'zod'
 import { inventoryPath, partner, readParams } from './src/inventoryParams.ts'
+import { runsPath, readRuns } from './src/runParams.ts'
 import { supplierFilters, supplierPath, version } from './src/supplierParams.ts'
 
 // Fixed Functions origin. No application secrets or user-provided destinations.
@@ -9,6 +10,9 @@ export const localPort = 5173
 
 export function allowRead(method: string | undefined, path: string | undefined, host: string | undefined) {
   if (host !== localHost + ':' + localPort || method !== 'GET' || !path) return false
+  if (path === runsPath) return true
+  if (path.startsWith(runsPath + '?'))
+    return readRuns(new URLSearchParams(path.slice(runsPath.length + 1))) !== null
   if (path === supplierPath) return true
   if (path.startsWith(supplierPath + '?'))
     return supplierFilters(new URLSearchParams(path.slice(supplierPath.length + 1))) !== null

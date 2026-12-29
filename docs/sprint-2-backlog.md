@@ -215,7 +215,7 @@ As an operator, I want to manage registered suppliers and trigger sync so I can 
 
 ### AEIH-011D — Run history
 
-Story · P1 · 3 points · Not started · Depends on 011A, 009I. Scheduled after 007C is accepted and merged.
+Story · P1 · 3 points · In Progress · Depends on 011A, 009I. Follows 007C (#44).
 
 As an operator, I want to filter integration history so I can locate affected runs.
 
@@ -223,7 +223,7 @@ As an operator, I want to filter integration history so I can locate affected ru
 - **Technical requirements** — URL filters and stable server pagination.
 - **Acceptance criteria** — Page real runs by supplier, date and status with separate ingestion and delivery results and detail navigation.
 - **Done** — Verify navigation across pages.
-- **Verification evidence** — Pending — attach component and browser results.
+- **Verification evidence** — [Issue #15](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/15) · [Run history verification](../frontend/README.md#aeih-011d-results).
 - **Out of scope** — Artifact display.
 
 ### AEIH-011E — Run details

@@ -1,6 +1,7 @@
 """Verify the real supplier management journey using disposable 009H providers."""
 import json
 from pathlib import Path
+import select
 import signal
 import subprocess
 import sys
@@ -33,10 +34,23 @@ def exercise(host):
     write(host, "/suppliers/oem-b/settings", manager, {"enabled": False}, 404, initial["setting"]["version"])
     assert host.fetches == {A: 0, B: 0}
     # Pass short-lived fixture credentials over a private pipe. Never print keys or tokens.
-    result = subprocess.run(["node", "tests/suppliers.live.mjs"], text=True, stdout=subprocess.PIPE,
-                            input=json.dumps(dict(port=host.func_port, reader=reader, manager=manager)),
-                            timeout=180, check=True)
-    attempts = json.loads(result.stdout)
+    # Lose the first ERP acknowledgement until Chrome has seen durable uncertainty.
+    host.fault = "lose"
+    with subprocess.Popen(["node", "tests/suppliers.live.mjs"], text=True, stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE) as browser:
+        try:
+            browser.stdin.write(json.dumps(dict(port=host.func_port, reader=reader, manager=manager)))
+            browser.stdin.close()
+            browser.stdin = None
+            assert select.select([browser.stdout], [], [], 90)[0], "History observation timeout"
+            assert browser.stdout.readline().strip() == "confirmation_unknown"
+            host.fault = None
+            output, _ = browser.communicate(timeout=180)
+            assert browser.returncode == 0
+            attempts = json.loads(output)
+        finally:
+            if browser.poll() is None:
+                browser.kill()
     assert len(attempts) == 3
     first, replay, new = attempts
     assert first == replay and first["key"] != new["key"]

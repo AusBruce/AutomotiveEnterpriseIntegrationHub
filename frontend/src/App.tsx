@@ -5,6 +5,7 @@ import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { localAccess, OperationsError } from './operations'
 import { createCache, inventoryQuery } from './queries'
 import { Inventory } from './Inventory'
+import { RunHistory, RunLink } from './RunHistory'
 import { Suppliers } from './Suppliers'
 
 const icons = {
@@ -24,11 +25,6 @@ function Icon({ name }: { name: keyof typeof icons }) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
     strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]} /></svg>
 }
-
-const modules = [
-  ['history', 'Run history', 'Sync outcomes and inspection records.'],
-  ['truck', 'Deliveries', 'ERP confirmations and recovery.'],
-] as const
 
 function Workspace() {
   return <>
@@ -52,12 +48,16 @@ function Workspace() {
           <p>Supplier settings and inventory sync.</p></div>
         <Icon name="arrow" />
       </li>
-      {modules.map(([icon, title, description]) =>
-        <li key={icon}>
-          <span className="tile"><Icon name={icon} /></span>
-          <div><h3>{title}</h3><p>{description}</p></div>
-          <span className="badge"><Icon name="lock" />Unavailable</span>
-        </li>)}
+      <li>
+        <span className="tile"><Icon name="history" /></span>
+        <div><h3><Link to="/runs">Run history</Link></h3><p>Ingestion and ERP delivery outcomes.</p></div>
+        <Icon name="arrow" />
+      </li>
+      <li>
+        <span className="tile"><Icon name="truck" /></span>
+        <div><h3>Deliveries</h3><p>ERP confirmations and recovery.</p></div>
+        <span className="badge"><Icon name="lock" />Unavailable</span>
+      </li>
     </ul>
   </>
 }
@@ -121,6 +121,7 @@ function Shell({ scope }: { scope: string }) {
         <NavLink to="/connection"><Icon name="connection" />API connection</NavLink>
         <NavLink to="/inventory"><Icon name="box" />Inventory</NavLink>
         <NavLink to="/suppliers"><Icon name="building" />Suppliers</NavLink>
+        <NavLink to="/runs"><Icon name="history" />Run history</NavLink>
       </nav>
       <span className="environment"><Icon name="monitor" />{import.meta.env.DEV ? 'Local development' : 'Preview'}</span>
     </div></header>
@@ -130,6 +131,8 @@ function Shell({ scope }: { scope: string }) {
         <Route path="/connection" element={<Connection scope={scope} />} />
         <Route path="/inventory" element={<Inventory scope={scope} />} />
         <Route path="/suppliers" element={<Suppliers scope={scope} />} />
+        <Route path="/runs" element={<RunHistory scope={scope} />} />
+        <Route path="/runs/:syncId" element={<RunLink />} />
         <Route path="*" element={<section className="panel">
           <h1 tabIndex={-1}>Page not found</h1>
           <Link to="/">Back to workspace</Link>
