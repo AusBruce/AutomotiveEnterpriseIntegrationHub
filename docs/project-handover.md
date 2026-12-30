@@ -1,6 +1,6 @@
 # AEIH project handover
 
-**Temporarily paused after Sprint 2.** The owner accepted [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49). The reference revision is `f999339b720cdf83f6a5501f4c6d96dcee503472`. [Main CI](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/52641494801) passed both fast and integration jobs. No release or Azure deployment is part of this checkpoint.
+**Local MVP accepted — Development temporarily paused.** The owner accepted [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49). The acceptance revision is `f999339b720cdf83f6a5501f4c6d96dcee503472`. [Main CI](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/52641494801) passed both fast and integration jobs. No release or Azure deployment is part of this checkpoint.
 
 ## What works
 
@@ -75,7 +75,9 @@ The integration runner owns Azurite, runs backend acceptance twice and drives th
 
 [Issue #8](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/8) is complete. [PR #27](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/27) records independent review of the recovery correction. Issues #2–4 were already complete.
 
-The owner merged the implementations for **#5–7, #9–18, #20 and #36–38**. The [ticket links and merge references](sprint-2-backlog.md) identify each revision. These 17 issues remain open because the [Definition of Done](definition-of-done.md#completion-after-review) requires a recorded separate review. Attach the review and owner acceptance for each final revision before administrative closure. For #15, use the [run history verification](../frontend/README.md#aeih-011d-results) because PR #45 retained its template.
+The [retrospective review](reviews/sprint-2-retrospective-review.md) covers 17 merged tickets at the [PR #50 baseline](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/50). Four passed without findings and thirteen passed with non-blocking observations. Sixteen met the completion gates. [#15](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/15) passed the technical review but remains open pending confirmation of the author self-review for PR #45. See the [evidence gap](reviews/sprint-2-retrospective-review.md#issue-15).
+
+On resumption, prioritise the processor's behaviour when a single manifest cannot be read, malformed property names in raw previews, and the CI checks for missing test results. See the report for file references, front-end accessibility observations and suggested regression cases. No implementation changes were made in the review.
 
 ## Risks and open work
 

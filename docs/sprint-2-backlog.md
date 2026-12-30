@@ -4,11 +4,11 @@
 
 ## Pause checkpoint
 
-The owner accepted the mandatory native MVP in [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49). [Main CI](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/52641494801) passed fast and integration checks at `f999339`. Development is temporarily paused. See the [handover](project-handover.md) and [acceptance report](full-stack-acceptance.md).
+The owner accepted the mandatory native MVP in [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49). [Main CI](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/52641494801) passed fast and integration checks at `f999339`. **Local MVP accepted — Development temporarily paused.** See the [handover](project-handover.md) and [acceptance report](full-stack-acceptance.md).
 
 The implemented scope covers 97 baseline points plus 13 local CI and rehearsal points, **110 points** in all. These are estimates of scope. Optional Docker (5), Azure deployment (8), hosted validation (2) and future [tracing](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/33) remain outside this total.
 
-The owner merged all local changes. Items marked **review record outstanding** have implementation and test evidence but lack a recorded separate review of the final revision. Their issues remain open under the [Definition of Done](definition-of-done.md).
+The [independent retrospective reviews](reviews/sprint-2-retrospective-review.md) record post-merge findings and recommendations. The technical review for #15 passed. Its author self-review evidence remains outstanding under the [Definition of Done](definition-of-done.md).
 
 ## Scope and estimates
 
@@ -38,9 +38,9 @@ AEIH-009B needs the approved [schema](erp-database-design.md), EF Core 10 provid
 
 | Ticket | SP | Depends on | Acceptance scope and evidence |
 | --- | ---: | --- | --- |
-| [AEIH-007A](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · Merged · review record outstanding · [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41) | 3 | 011C, 010 | Local CI, isolated pre-push validation, installation, failure recovery and preserved Actions configuration. The owner moved original AC-05 / TC-05 to #42. |
-| [AEIH-007B](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · Merged · review record outstanding · [PR #43](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/43) | 5 | 007A, 009H/I, 011B/C | [Local suite](testing-strategy.md#integration-and-end-to-end-automation) with dedicated Azurite, two Functions/ERP/SQLite runs and three original browser suites. AEIH-012 added a fourth. Verify access, replay, recovery, interruption, cleanup and clean rerun. Only hosted evidence and execution move to #42. |
-| [AEIH-007C](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · Merged · review record outstanding · [PR #44](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/44) | 5 | 007B | [Rehearse locally](deployment.md#local-release-rehearsal) with versioned artifacts in a temporary loopback sandbox. Hosted execution and evidence move to #42. Exercise smoke tests, forced failure, rollback and cleanup. No tags or release publication. |
+| [AEIH-007A](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · Done · [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41) | 3 | 011C, 010 | Local CI, isolated pre-push validation, installation, failure recovery and preserved Actions configuration. The owner moved original AC-05 / TC-05 to #42. |
+| [AEIH-007B](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · Done · [PR #43](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/43) | 5 | 007A, 009H/I, 011B/C | [Local suite](testing-strategy.md#integration-and-end-to-end-automation) with dedicated Azurite, two Functions/ERP/SQLite runs and three original browser suites. AEIH-012 added a fourth. Verify access, replay, recovery, interruption, cleanup and clean rerun. Only hosted evidence and execution move to #42. |
+| [AEIH-007C](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · Done · [PR #44](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/44) | 5 | 007B | [Rehearse locally](deployment.md#local-release-rehearsal) with versioned artifacts in a temporary loopback sandbox. Hosted execution and evidence move to #42. Exercise smoke tests, forced failure, rollback and cleanup. No tags or release publication. |
 | [AEIH-007D](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/39) · Deferred | 8 | 007C and future cloud authorisation | Future Bicep validation, OIDC, protected environments, reviewed what-if, smoke tests and rollback. Azure provisioning and deployment each need separate approval. |
 | [AEIH-007E](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) · Deferred | 2 | 007A workflow, restored runner access | Historical billing restriction. Routine Actions runs have since succeeded. Verify hosted push and PR runs, failure propagation, recovery, permissions, logs and local parity for #36, #37 and #38, including storage, backend and browser suites, packaged smoke, rollback and cleanup. |
 
@@ -89,7 +89,7 @@ As a supplier operator, I want to apply an absolute batch and query its receipt 
 
 ### AEIH-009D — Verified snapshot reader
 
-Enabler · P0 · 5 points · Merged · review record outstanding · [#5](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/5) · [PR #22](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/22) · Depends on 004, 009A.
+Enabler · P0 · 5 points · Done · [#5](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/5) · [PR #22](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/22) · Depends on 004, 009A.
 
 As an integration developer, I want to read accepted committed inventory so I can avoid re-fetching a changed feed.
 
@@ -102,7 +102,7 @@ As an integration developer, I want to read accepted committed inventory so I ca
 
 ### AEIH-009E — ERP destination adapter
 
-Story · P0 · 5 points · Merged · review record outstanding · [#6](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/6) · [PR #23](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/23) · Depends on 009A, 009C, 009D.
+Story · P0 · 5 points · Done · [#6](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/6) · [PR #23](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/23) · Depends on 009A, 009C, 009D.
 
 As an integration operator, I want to submit mapped inventory to the ERP so I can get verifiable confirmations.
 
@@ -115,7 +115,7 @@ As an integration operator, I want to submit mapped inventory to the ERP so I ca
 
 ### AEIH-009F — Durable processor
 
-Story · P0 · 8 points · Merged · review record outstanding · [#7](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/7) · [PR #25](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/25) · Depends on 009D, 009E.
+Story · P0 · 8 points · Done · [#7](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/7) · [PR #25](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/25) · Depends on 009D, 009E.
 
 As an operator, I want to resume interrupted deliveries so I can retain confirmed ingestion results.
 
@@ -141,7 +141,7 @@ As an operator, I want to reconcile uncertain writes so I can prevent duplicate 
 
 ### AEIH-009H — Backend acceptance
 
-Test · P0 · 5 points · Merged · review record outstanding · [#9](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/9) · [PR #28](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/28) · Depends on 009G.
+Test · P0 · 5 points · Done · [#9](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/9) · [PR #28](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/28) · Depends on 009G.
 
 As a Technical Lead, I want to verify the backend chain locally so I can detect cross-service regressions.
 
@@ -154,7 +154,7 @@ As a Technical Lead, I want to verify the backend chain locally so I can detect 
 
 ### AEIH-009I — Operations queries
 
-Story · P0 · 8 points · Merged · review record outstanding · [#10](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/10) · [PR #29](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/29) · Depends on 009F.
+Story · P0 · 8 points · Done · [#10](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/10) · [PR #29](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/29) · Depends on 009F.
 
 As an operator, I want to query history and act on failures so I can resolve incidents safely.
 
@@ -169,7 +169,7 @@ As an operator, I want to query history and act on failures so I can resolve inc
 
 ### AEIH-010 — Engineering maintenance
 
-Task · P2 · 3 points · Merged · review record outstanding · [#11](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/11) · [PR #30](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/30) · Depends on Sprint 1.
+Task · P2 · 3 points · Done · [#11](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/11) · [PR #30](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/30) · Depends on Sprint 1.
 
 As a maintainer, I want to remove dead scaffolding and strengthen checks so I can improve regression evidence.
 
@@ -184,7 +184,7 @@ As a maintainer, I want to remove dead scaffolding and strengthen checks so I ca
 
 ### AEIH-011A — React foundation
 
-Enabler · P1 · 3 points · Merged · review record outstanding · [#12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) · [PR #31](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/31) · Depends on 009A.
+Enabler · P1 · 3 points · Done · [#12](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/12) · [PR #31](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/31) · Depends on 009A.
 
 As a frontend developer, I want to start a typed dashboard so I can build consistent API interactions.
 
@@ -197,7 +197,7 @@ As a frontend developer, I want to start a typed dashboard so I can build consis
 
 ### AEIH-011B — Supplier inventory
 
-Story · P0 · 5 points · Merged · review record outstanding · [#13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) · [PR #32](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/32) · Depends on 011A, 009C, 009I.
+Story · P0 · 5 points · Done · [#13](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/13) · [PR #32](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/32) · Depends on 011A, 009C, 009I.
 
 As an operator, I want to view persisted supplier availability so I can verify actual quantity changes.
 
@@ -210,7 +210,7 @@ As an operator, I want to view persisted supplier availability so I can verify a
 
 ### AEIH-011C — Supplier management
 
-Story · P1 · 5 points · Merged · review record outstanding · [#14](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/14) · [PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35) · Depends on 011A, 009I.
+Story · P1 · 5 points · Done · [#14](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/14) · [PR #35](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/35) · Depends on 011A, 009I.
 
 As an operator, I want to manage registered suppliers and trigger sync so I can control supplier activity.
 
@@ -223,7 +223,7 @@ As an operator, I want to manage registered suppliers and trigger sync so I can 
 
 ### AEIH-011D — Run history
 
-Story · P1 · 3 points · Merged · review record outstanding · [#15](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/15) · [PR #45](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/45) · Depends on 011A, 009I. Follows 007C (#44).
+Story · P1 · 3 points · Merged · author review record outstanding · [#15](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/15) · [PR #45](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/45) · Depends on 011A, 009I. Follows 007C (#44).
 
 As an operator, I want to filter integration history so I can locate affected runs.
 
@@ -236,7 +236,7 @@ As an operator, I want to filter integration history so I can locate affected ru
 
 ### AEIH-011E — Run details
 
-Story · P1 · 5 points · Merged · review record outstanding · [#16](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/16) · [PR #46](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/46) · Depends on 011D.
+Story · P1 · 5 points · Done · [#16](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/16) · [PR #46](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/46) · Depends on 011D.
 
 As a support analyst, I want to inspect run evidence so I can diagnose rejected inventory.
 
@@ -249,7 +249,7 @@ As a support analyst, I want to inspect run evidence so I can diagnose rejected 
 
 ### AEIH-011F — Failed deliveries
 
-Story · P0 · 5 points · Merged · review record outstanding · [#17](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/17) · [PR #47](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/47) · Depends on 011A, 009G, 009I.
+Story · P0 · 5 points · Done · [#17](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/17) · [PR #47](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/47) · Depends on 011A, 009G, 009I.
 
 As an operator, I want to retry eligible failures so I can recover without new supplier calls.
 
@@ -262,7 +262,7 @@ As an operator, I want to retry eligible failures so I can recover without new s
 
 ### AEIH-011G — Overview
 
-Story · P1 · 3 points · Merged · review record outstanding · [#18](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/18) · [PR #48](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/48) · Depends on 011B, 011D, 011F.
+Story · P1 · 3 points · Done · [#18](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/18) · [PR #48](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/48) · Depends on 011B, 011D, 011F.
 
 As an operator, I want to see current integration health so I can prioritise outstanding deliveries.
 
@@ -292,7 +292,7 @@ As a developer, I want to start the stack via Compose so I can reproduce local d
 
 ### AEIH-012 — Full-stack acceptance
 
-Test · P0 · 5 points · Merged · review record outstanding · [#20](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/20) · [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49) · Depends on 009H, 011A–G.
+Test · P0 · 5 points · Done · [#20](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/20) · [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49) · Depends on 009H, 011A–G.
 
 As a product owner, I want to verify the complete local user journey so I can decide release readiness.
 

@@ -4,7 +4,7 @@
 
 Two automotive suppliers can sell the same brake pad under the same SKU, report stock in different formats and ship from different warehouses. AEIH converts those feeds into supplier-specific availability and lets an operator trace each quantity back to its source and ERP receipt.
 
-**Sprint 2 local MVP accepted · Development temporarily paused.** The owner accepted the native local MVP in [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49). It runs with synthetic OEM feeds, Azurite and a SQLite-backed Mock ERP. No production environment or live customer data is involved.
+**Local MVP accepted — Development temporarily paused.** The owner accepted the native local MVP in [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49). It runs with synthetic OEM feeds, Azurite and a SQLite-backed Mock ERP. No production environment or live customer data is involved.
 
 ![Operations dashboard showing ingestion outcomes, ERP delivery states and recent activity](docs/operations/dashboard.png)
 
@@ -99,4 +99,4 @@ Run `python3 -B scripts/integration_ci.py` for the full provider and browser sui
 
 The local MVP demonstrates deterministic recovery with simulated partners. Production identity, cloud operations, load and disaster recovery remain unverified. One intermittent integration failure remains unexplained despite successful reruns. Optional Compose, distributed tracing, Azure deployment and dedicated hosted failure validation remain deferred. No next sprint is active.
 
-[Project handover](docs/project-handover.md) · [Architecture](docs/architecture.md) · [OEM onboarding](docs/onboarding-new-oem.md) · [Delivery policy](docs/workflows/erp-delivery.md) · [Operations API](docs/operations-v1.md) · [Sprint 2 backlog](docs/sprint-2-backlog.md) · [Runbook](docs/operations/runbook.md)
+[Retrospective reviews](docs/reviews/sprint-2-retrospective-review.md) · [Project handover](docs/project-handover.md) · [Architecture](docs/architecture.md) · [OEM onboarding](docs/onboarding-new-oem.md) · [Delivery policy](docs/workflows/erp-delivery.md) · [Operations API](docs/operations-v1.md) · [Sprint 2 backlog](docs/sprint-2-backlog.md) · [Runbook](docs/operations/runbook.md)

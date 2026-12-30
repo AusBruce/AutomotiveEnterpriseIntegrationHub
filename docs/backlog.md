@@ -1,6 +1,6 @@
 # Jira delivery backlog
 
-**Temporarily paused.** AEIH-001–008 retain the foundation and cloud requirements. The owner accepted the [Sprint 2 local MVP](sprint-2-backlog.md#pause-checkpoint) through [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49). The native stack includes transactional ERP delivery, recovery and the operations dashboard. See the [handover](project-handover.md) for verification, limitations and resumption.
+**Local MVP accepted — Development temporarily paused.** See the [retrospective reviews](reviews/sprint-2-retrospective-review.md). AEIH-001–008 retain the foundation and cloud requirements. The owner accepted the [Sprint 2 local MVP](sprint-2-backlog.md#pause-checkpoint) through [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49). The native stack includes transactional ERP delivery, recovery and the operations dashboard. See the [handover](project-handover.md) for verification, limitations and resumption.
 
 The optional [Compose work](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/19), [distributed tracing](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/33), [Azure deployment](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/39) and [hosted validation](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) remain deferred. No Sprint 3 work is assigned here.
 
@@ -96,7 +96,7 @@ This parent groups five enablers. Track estimates and implementation on the chil
 
 ### AEIH-007A — Local CI and automated pre-push validation
 
-[Issue #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · AEIH-007A · Enabler · P1 (proposed) · 3 Story Points · [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41) · Merged · review record outstanding
+[Issue #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · AEIH-007A · Enabler · P1 (proposed) · 3 Story Points · [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41) · Done
 
 As a contributor, I want automated local checks on the commits I push so a broken revision cannot pass because of an unrelated checkout.
 
@@ -149,7 +149,7 @@ The owner approved a local CI scope for [PR #41](https://github.com/AusBruce/Aut
 
 ### AEIH-007B — Automated integration and end-to-end tests
 
-[Issue #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · AEIH-007B · Enabler · P1 (proposed) · 5 Story Points · Merged · review record outstanding · [PR #43](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/43)
+[Issue #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · AEIH-007B · Enabler · P1 (proposed) · 5 Story Points · Done · [PR #43](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/43)
 
 As a reviewer, I want repeatable tests across the browser, APIs, storage and ERP so I can detect failures that isolated tests miss.
 
@@ -184,7 +184,7 @@ The owner approved local execution and acceptance for AEIH-007B. Keep the Action
 
 ### AEIH-007C — Release artifacts and temporary local sandbox deployment
 
-[Issue #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · AEIH-007C · Enabler · P1 (proposed) · 5 Story Points · Merged · review record outstanding · [PR #44](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/44)
+[Issue #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · AEIH-007C · Enabler · P1 (proposed) · 5 Story Points · Done · [PR #44](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/44)
 
 As a release engineer, I want to run the actual packaged revision in a temporary sandbox and rehearse rollback so I can catch packaging defects before a release.
 
