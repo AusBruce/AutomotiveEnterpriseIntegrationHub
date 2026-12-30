@@ -8,7 +8,7 @@ The test revision is `d4554342f88a7a6181afaa4d405cf2194140417e`. The issue recor
 Main `7f0e81f452c30f7b01dd2d2844dacf5f18014757` passed [both CI jobs](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/52509805277).
 Verified merged ancestry for [backend acceptance](backend-acceptance.md) and Operations (#28, #29),
 then [frontend evidence](../frontend/README.md) for 011A–G (#31, #32, #35, #45, #46, #47, #48).
-These are the existing owner merges and recorded checks. Separate review and owner acceptance of #20 remain open.
+The owner accepted and merged [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49) at `f999339b720cdf83f6a5501f4c6d96dcee503472`. [Main CI](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/52641494801) passed fast and integration checks. See the [handover](project-handover.md) for the pause checkpoint.
 
 ## Reproduce
 
@@ -123,11 +123,10 @@ and rollback-failure outcomes (2 and 3). Both cleaned up. Verification exited 0.
 Intentional interruption exited 143, released ports and preserved the unrelated sentinel.
 The final local smoke passed for both revisions and exited 0.
 
-## Recommendation
+## Recommendation at submission
 
-Recommend the native synthetic MVP for independent review and owner acceptance.
-Confirm the final push and PR jobs on [#20](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/20)
-before sign-off. This evidence covers local delegated test identities, Chrome, Azurite, deterministic OEMs and Mock ERP.
+The submission recommended independent review and owner acceptance of the native synthetic MVP.
+The [push](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/52520372892) and [PR](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/52520406383) checks passed for the submitted revision. This evidence covers local delegated test identities, Chrome, Azurite, deterministic OEMs and Mock ERP.
 It does not establish live identity integration, cloud security, capacity, multi-browser coverage or production recovery.
 Marker scans cover known patterns only. Investigate any recurrence of the isolated failure before acceptance.
 To reverse this ticket, revert the test, runner and documentation changes together and rerun baseline CI.

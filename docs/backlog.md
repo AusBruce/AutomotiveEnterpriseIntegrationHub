@@ -1,6 +1,8 @@
 # Jira delivery backlog
 
-AEIH-001–008 cover the foundation and cloud work. See the [Sprint 2 backlog](sprint-2-backlog.md) for AEIH-009A–I, AEIH-010, AEIH-011A–G and AEIH-012. AEIH-009A is approved with amendments. AEIH-009B and AEIH-009C are in review. AEIH-009C provides the transactional ERP destination. AEIH-013 reserves optional local containerisation. [AEIH-014](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/33) reserves distributed tracing for after integration development and AEIH-012 acceptance.
+**Temporarily paused.** AEIH-001–008 retain the foundation and cloud requirements. The owner accepted the [Sprint 2 local MVP](sprint-2-backlog.md#pause-checkpoint) through [PR #49](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/49). The native stack includes transactional ERP delivery, recovery and the operations dashboard. See the [handover](project-handover.md) for verification, limitations and resumption.
+
+The optional [Compose work](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/19), [distributed tracing](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/33), [Azure deployment](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/39) and [hosted validation](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) remain deferred. No Sprint 3 work is assigned here.
 
 The Sprint 1 checkpoint also includes AEIH-005-FIX-001 (local development authentication startup, completed) and AEIH-AUDIT-001 (technical audit, completed). The audit verified the local build, 162 application tests and five Azurite tests. Deployed controls remain outside that evidence.
 
@@ -94,7 +96,7 @@ This parent groups five enablers. Track estimates and implementation on the chil
 
 ### AEIH-007A — Local CI and automated pre-push validation
 
-[Issue #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · AEIH-007A · Enabler · P1 (proposed) · 3 Story Points · [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41)
+[Issue #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) · AEIH-007A · Enabler · P1 (proposed) · 3 Story Points · [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41) · Merged · review record outstanding
 
 As a contributor, I want automated local checks on the commits I push so a broken revision cannot pass because of an unrelated checkout.
 
@@ -147,11 +149,11 @@ The owner approved a local CI scope for [PR #41](https://github.com/AusBruce/Aut
 
 ### AEIH-007B — Automated integration and end-to-end tests
 
-[Issue #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · AEIH-007B · Enabler · P1 (proposed) · 5 Story Points
+[Issue #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) · AEIH-007B · Enabler · P1 (proposed) · 5 Story Points · Merged · review record outstanding · [PR #43](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/43)
 
 As a reviewer, I want repeatable tests across the browser, APIs, storage and ERP so I can detect failures that isolated tests miss.
 
-The owner approved local execution and acceptance for AEIH-007B. Keep the Actions configuration enabled and ready for the same suites after fast CI. Only hosted execution and remote evidence transfer to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) while the account billing restriction blocks runner startup. All five local gates remain required.
+The owner approved local execution and acceptance for AEIH-007B. Keep the Actions configuration enabled and ready for the same suites after fast CI. Only hosted execution and remote evidence transfer to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) following the original runner billing restriction. All five local gates remain required.
 
 **Dependencies** — AEIH-007A merged through [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41). Reuse AEIH-009H, AEIH-009I and the AEIH-011B/C browser fixtures.
 
@@ -182,11 +184,11 @@ The owner approved local execution and acceptance for AEIH-007B. Keep the Action
 
 ### AEIH-007C — Release artifacts and temporary local sandbox deployment
 
-[Issue #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · AEIH-007C · Enabler · P1 (proposed) · 5 Story Points
+[Issue #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) · AEIH-007C · Enabler · P1 (proposed) · 5 Story Points · Merged · review record outstanding · [PR #44](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/44)
 
 As a release engineer, I want to run the actual packaged revision in a temporary sandbox and rehearse rollback so I can catch packaging defects before a release.
 
-The owner approved local execution and acceptance for AEIH-007C. Keep all five local gates. Only GitHub-hosted execution and remote evidence move to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) while runner startup is externally blocked. No external artifact publication, Azure resources or credentials.
+The owner approved local execution and acceptance for AEIH-007C. Keep all five local gates. Only GitHub-hosted execution and remote evidence move to [AEIH-007E #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) following the original runner startup failures. No external artifact publication, Azure resources or credentials.
 
 **Dependencies** — AEIH-007B merged through [PR #43](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/43). Use a revision that passed 007A and 007B, plus a known-good rollback bundle.
 
@@ -250,7 +252,7 @@ As the environment owner, I want reviewed infrastructure and identity-based depl
 
 ### AEIH-007E — GitHub-Hosted CI Validation and Recovery
 
-[Issue #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) · AEIH-007E · Enabler · P2 (proposed) · 2 Story Points (estimate) · Deferred · Externally blocked · Unassigned
+[Issue #42](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/42) · AEIH-007E · Enabler · P2 (proposed) · 2 Story Points (estimate) · Deferred · Unassigned
 
 **User story**
 As a contributor, I want verified GitHub-hosted checks on pushes and pull requests so reviewers can trust the outcome for each revision.
@@ -259,7 +261,7 @@ As a contributor, I want verified GitHub-hosted checks on pushes and pull reques
 Detect runner drift and failed gates before integration while keeping local development independent of runner availability.
 
 **Scope and dependencies**
-The owner transferred original AC-05 / TC-05 from [AEIH-007A #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) and [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41). Reuse the existing fast workflow and local entry point. An account-level billing restriction prevented runner startup. Defer execution until hosted access is restored and the owner assigns this ticket. This is no prerequisite for 007B–D or later business development.
+The owner transferred original AC-05 / TC-05 from [AEIH-007A #36](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/36) and [PR #41](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/pull/41). Reuse the existing fast workflow and local entry point. An account-level billing restriction prevented runner startup. Confirm hosted access again when the owner assigns this ticket. This is no prerequisite for 007B–D or later business development.
 
 **Technical requirements and business rules**
 Keep the same fast checks on push and pull_request, full contract history, pinned actions, matching toolchains, read-only contents access and no persisted checkout credentials. Use unprivileged hosted runners with synthetic data. Do not expose secrets, upload raw payloads or require Azure access. Use an isolated test revision on the assigned branch for failure injection.
@@ -286,13 +288,15 @@ Billing changes, protection changes, privileged execution, new application featu
 **Historical evidence**
 [Failure probe](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/50775976762), [push](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/50776536193) and [PR](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/50776746241) stopped before checkout. Hosted acceptance remains unverified.
 
+**Pause checkpoint** — [Main CI](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/actions/runs/52641494801) passed after PR #49. The earlier billing restriction is historical. The dedicated hosted failure, recovery and parity evidence below remains open.
+
 **AEIH-007B hosted validation**
 
 [AEIH-007B #37](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/37) also defers hosted execution and run evidence here under the owner-approved local scope. Retain the AC-01–05 checks above. For both push and pull_request, verify the integration job follows fast CI on a clean hosted runner with Core Tools v4, Azurite Blob, OpenSSL, SQLite, Playwright and Chrome. Compare the storage counts, two completed backend passes, three browser suites and recovery results to local evidence. Verify timeouts, cancellation, occupied ports and assertion failures cannot appear green or leak listeners, files or sensitive data. Demonstrate a clean corrected rerun and attach event links, revisions, timings, exit codes, counts and sanitised diagnostics. This work requires restored runner access and separate assignment. It is not a prerequisite for local 007B acceptance or subsequent business development.
 
 **AEIH-007C hosted validation**
 
-[AEIH-007C #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) retains all local release gates. When runner access is restored and this ticket is assigned, verify the rehearsal against independently tested baseline and candidate SHAs on a hosted runner. Record event links, tool versions, bundle names, checksums, integrity rejection, smoke, preserved failure exits, successful and failed rollback, cancellation, resource isolation and clean rerun evidence. Compare to local results. Keep archives private to the runner and share only sanitised diagnostics. No tags, publication, Azure access or deployment. This does not gate local #38 or subsequent business work.
+[AEIH-007C #38](https://github.com/AusBruce/AutomotiveEnterpriseIntegrationHub/issues/38) retains all local release gates. When this ticket is assigned and runner availability is confirmed, verify the rehearsal against independently tested baseline and candidate SHAs on a hosted runner. Record event links, tool versions, bundle names, checksums, integrity rejection, smoke, preserved failure exits, successful and failed rollback, cancellation, resource isolation and clean rerun evidence. Compare to local results. Keep archives private to the runner and share only sanitised diagnostics. No tags, publication, Azure access or deployment. This does not gate local #38 or subsequent business work.
 
 ## AEIH-008 — Verify operational readiness
 
